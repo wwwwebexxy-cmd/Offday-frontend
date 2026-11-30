@@ -683,14 +683,6 @@ function Single_product() {
             return;
         }
 
-        if (!hasAuthSession()) {
-            showToast.info("Please login to continue");
-            navigate("/login");
-            return;
-        }
-
-
-
         if (colors.length > 0 && !selectedColor) {
             showToast.warning("Please select a color");
             return;
@@ -721,10 +713,27 @@ function Single_product() {
             variant_size: selectedVariant?.price_type === 'single' ? (selectedVariant?.sizes?.[0]?.id || null) : selectedSizeVariant?.id,
             quantity: 1
         };
+        const cartUnit = selectedVariant?.price_type === 'single'
+            ? selectedVariant?.sizes?.[0]
+            : selectedSizeVariant;
 
         try {
             setIsAddingToCart(true);
-            const response = await addToCart_Post(cartPayload);
+            const response = await addToCart_Post(cartPayload, {
+                product: data,
+                productId: data.id,
+                variant: selectedVariant,
+                unit: cartUnit,
+                name: data.name,
+                image: activeImage || selectedVariant?.images?.find((image) => image.is_primary)?.image || selectedVariant?.images?.[0]?.image,
+                color: selectedVariant?.color?.name,
+                size: selectedStorageLabel,
+                unitType: cartUnit?.unit?.unit_type?.name || cartUnit?.size?.unit_type?.name,
+                currentPrice: selectedCurrentPrice,
+                originalPrice: selectedOriginalPrice,
+                stock: selectedVariant?.price_type === 'single' ? selectedVariant?.stock ?? cartUnit?.stock : cartUnit?.stock,
+                shippingFee: data.shipping_fee,
+            });
             await refetchCart();
             showToast.success(
                 "Product added to cart"

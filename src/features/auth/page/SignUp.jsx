@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { GoogleLogin } from "@react-oauth/google";
 import client from "../../../lib/ApiClient";
@@ -13,6 +13,8 @@ import "./SignUp.css";
 function Signup() {
 
     const navigate = useNavigate();
+    const location = useLocation();
+    const returnTo = location.state?.from || "/";
 
     const [formData, setFormData] = useState({
         first_name: "",
@@ -66,7 +68,7 @@ function Signup() {
                 "Registration Successful"
             );
 
-            navigate("/login");
+            navigate("/login", { state: location.state });
 
         } catch (error) {
             const data = error.response?.data || {};
@@ -109,7 +111,7 @@ function Signup() {
 
             } else {
 
-                navigate("/");
+                navigate(returnTo);
 
             }
 
@@ -291,7 +293,7 @@ function Signup() {
 
                         <span>Already have an account? </span>
 
-                        <Link to="/login">
+                        <Link to="/login" state={location.state}>
 
                             Login
 

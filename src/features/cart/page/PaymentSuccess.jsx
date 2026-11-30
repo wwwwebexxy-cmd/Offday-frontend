@@ -59,13 +59,14 @@ const PaymentSuccess = () => {
 
                 // This is the only path that updates the cart cache. Failed,
                 // refunded, or stale sessions deliberately leave cart items intact.
-                queryClient.setQueryData(["cartProduct"], (currentCart) => ({
+                queryClient.setQueryData(["cartProduct", "account"], (currentCart) => ({
                     ...(currentCart || {}),
                     items: [],
                     subtotal: 0,
                     shipping: 0,
                     discount: 0,
                     total: 0,
+                    total_items: 0,
                 }));
 
                 setOrderId(getOrderId(response.data));

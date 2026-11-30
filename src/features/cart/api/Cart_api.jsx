@@ -1,8 +1,40 @@
 import client from "../../../lib/ApiClient"
+import { hasAuthSession } from "../../auth/authUtils";
+import { getGuestCartSummary, getGuestCartItems, isGuestCartId, removeGuestCartItem, updateGuestCartQuantity } from "./guestCart";
 
-export const GetcartProduct = async (id) => {
+let guestCartMergePromise = null;
+
+async function mergeGuestCartIntoAccount() {
+    if (!hasAuthSession()) return;
+    if (guestCartMergePromise) return guestCartMergePromise;
+
+    const guestItems = getGuestCartItems();
+    if (!guestItems.length) return;
+
+    guestCartMergePromise = (async () => {
+        for (const item of guestItems) {
+            await client.post("cart/add/", {
+                variant: item.variant,
+                variant_size: item.variant_size,
+                quantity: item.quantity,
+            });
+            removeGuestCartItem(item.id);
+        }
+    })();
+
     try {
-        const response = await client.get(`cart/`)
+        await guestCartMergePromise;
+    } finally {
+        guestCartMergePromise = null;
+    }
+}
+
+export const GetcartProduct = async (options = {}) => {
+    try {
+        if (!hasAuthSession()) return getGuestCartSummary();
+
+        await mergeGuestCartIntoAccount();
+        const response = await client.get(`cart/`, { timeout: options.timeout ?? 35000 })
 
         return response.data
     }
@@ -17,6 +49,11 @@ export const GetcartProduct = async (id) => {
 
 export const saveQuantity = async (id, quantity) => {
     try {
+        if (isGuestCartId(id)) {
+            updateGuestCartQuantity(id, quantity);
+            return;
+        }
+
         await client.patch(`cart/update/${id}/`, {
             quantity,
         });
@@ -29,6 +66,11 @@ export const saveQuantity = async (id, quantity) => {
 // remove item in cart 
 
 export const RemoveCart = async (id) => {
+    if (isGuestCartId(id)) {
+        removeGuestCartItem(id);
+        return { detail: "Guest cart item removed" };
+    }
+
     const response = await client.delete(`cart/remove/${id}/`)
     return response.data
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { GoogleLogin } from "@react-oauth/google";
 import client, { getRetryAfterSeconds } from "../../../lib/ApiClient";
@@ -11,6 +11,8 @@ import "./Login.css";
 function Login() {
 
     const navigate = useNavigate();
+    const location = useLocation();
+    const returnTo = location.state?.from || "/";
 
     const [formData, setFormData] = useState({
         email: "",
@@ -57,7 +59,7 @@ function Login() {
                 return;
             }
             saveAuthSession(response.data);
-            navigate("/", { replace: true });
+            navigate(returnTo, { replace: true });
 
         } catch (error) {
             if (error.response?.status === 429) {
@@ -102,7 +104,7 @@ function Login() {
                 return;
             }
             saveAuthSession(response.data);
-            navigate("/", { replace: true });
+            navigate(returnTo, { replace: true });
 
         } catch (error) {
             if (error.response?.status === 429) {
@@ -145,7 +147,7 @@ function Login() {
 
                         <h1>Welcome Back</h1>
 
-                        <p>Sign in to your OFFDAY Collections account to continue shopping.</p>
+                        <p>{location.state?.from?.pathname === "/checkoutpage" ? "Sign in to continue to checkout. Your bag will be saved." : "Sign in to your OFFDAY Collections account to continue shopping."}</p>
 
                         {errorMessage && <p className="admin-login-error" role="alert">{errorMessage}</p>}
 
@@ -258,7 +260,7 @@ function Login() {
 
                             <span>Don't have an account? </span>
 
-                            <Link to="/signup">
+                            <Link to="/signup" state={location.state}>
 
                                 Create Account
 

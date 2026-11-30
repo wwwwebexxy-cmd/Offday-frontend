@@ -65,7 +65,7 @@ function Cart_page() {
 
         quantity: item.quantity || 1,
 
-        stock: item.stock || 0
+        stock: item.stock === null || item.stock === undefined ? null : Number(item.stock)
     }));
 
             nextItems.filter((item) => item.couponStatus === "COUPON_INACTIVE").forEach((item) => {
@@ -137,7 +137,7 @@ function Cart_page() {
             return;
         }
 
-        if (item.quantity >= item.stock) {
+        if (item.stock !== null && item.stock !== undefined && item.quantity >= Number(item.stock)) {
 
             showToast.error(
                 `Only ${item.stock} item${item.stock > 1 ? "s" : ""} available in stock`

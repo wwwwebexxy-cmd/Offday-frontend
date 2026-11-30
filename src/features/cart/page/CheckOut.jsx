@@ -4,6 +4,7 @@ import client from "../../../lib/ApiClient";
 import "../style/Checkout.css";
 import { getImageUrl } from "../../../utils/imageUrl";
 import showToast from "../../../utils/toast";
+import { GetcartProduct } from "../api/Cart_api";
 import { clearCouponApplication, isInactiveCouponError } from "../../coupon/couponState";
 import DirhamAmount from "../../../components/DirhamAmount";
 import {
@@ -57,22 +58,22 @@ const Checkout = () => {
 
         try {
 
-            const response = await client.get("cart/", { timeout: ORDER_REQUEST_TIMEOUT });
+            const cartData = await GetcartProduct({ timeout: ORDER_REQUEST_TIMEOUT });
 
-            const cartData = response.data || {};
-            const inactiveItems = (Array.isArray(cartData.items) ? cartData.items : []).filter((item) => item.coupon_status === "COUPON_INACTIVE");
+            const currentCart = cartData || {};
+            const inactiveItems = (Array.isArray(currentCart.items) ? currentCart.items : []).filter((item) => item.coupon_status === "COUPON_INACTIVE");
             inactiveItems.forEach((item) => clearCouponApplication(item.product, item.coupon_code));
 
-            setCartItems(cartData.items || []);
+            setCartItems(currentCart.items || []);
 
             setCartSummary({
-                subtotal: Number(cartData.subtotal || 0),
-                shipping: Number(cartData.shipping || 0),
-                total: Number(cartData.total || 0),
-                discount: Number(cartData.discount || 0),
+                subtotal: Number(currentCart.subtotal || 0),
+                shipping: Number(currentCart.shipping || 0),
+                total: Number(currentCart.total || 0),
+                discount: Number(currentCart.discount || 0),
             });
 
-            return cartData;
+            return currentCart;
 
         } catch (error) {
 

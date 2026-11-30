@@ -8,9 +8,9 @@ import { hasAuthSession } from '../../auth/authUtils'
 function Cart_query(options = {}) {
     const { enabled, ...queryOptions } = options;
     return useQuery({
-        queryKey : ['cartProduct'],
+        queryKey : ['cartProduct', hasAuthSession() ? 'account' : 'guest'],
         queryFn : GetcartProduct,
-        enabled: enabled ?? hasAuthSession(),
+        enabled: enabled ?? true,
         ...queryOptions
     })
 }

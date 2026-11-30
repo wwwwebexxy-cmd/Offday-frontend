@@ -62,11 +62,7 @@ function Router() {
                 <Route path="/single/:slug/:id/p" element={<Single_product />} />
                 <Route path="/single/:id" element={<Single_product />} />
 
-                <Route path="checkout" element={
-                    <ProtectedRoute>
-                        <Cart_page />
-                    </ProtectedRoute>
-                } />
+                <Route path="checkout" element={<Cart_page />} />
                 <Route path="wishlist" element={
                     <ProtectedRoute>
                         <Wishlist />

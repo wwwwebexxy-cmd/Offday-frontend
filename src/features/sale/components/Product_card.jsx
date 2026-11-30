@@ -2,8 +2,10 @@ import { useEffect } from "react";
 import "./../styles/ProductCard.css";
 import { FaHeart } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Wishlist_post, Wishlist_delete } from "../../wishlist/api/Wishlisht_Api";
 import WishlistQuery from "../../wishlist/queries/WishlistQuery";
+import { addToCart_Post } from "../../single product/api/AddToCart_Api";
 import { getImageUrl } from "../../../utils/imageUrl";
 import showToast from "../../../utils/toast";
 import defaultImage from "../../../assets/image-not-available-optimized.webp";
@@ -127,6 +129,7 @@ function getCardItems(products, expandVariants) {
 
 function Product_card({ products = [], isLoading, error, page = 1, pageSize = 14, count = 0, onPageChange, showPagination = true, compact = false, expandVariants = false }) {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const { data: rawWishlist = [], refetch } = WishlistQuery();
     const wishdata = Array.isArray(rawWishlist) ? rawWishlist : rawWishlist?.results || [];
     const cardItems = getCardItems(products, expandVariants);
@@ -205,6 +208,42 @@ function Product_card({ products = [], isLoading, error, page = 1, pageSize = 14
                 event.preventDefault();
                 openProduct();
             };
+            const quickAdd = async (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!variant?.id || (variant.price_type !== "single" && !unit?.id)) {
+                    openProduct();
+                    return;
+                }
+                if (/out of stock|unavailable/i.test(availability)) {
+                    showToast.info("This item is currently out of stock.");
+                    return;
+                }
+
+                try {
+                    await addToCart_Post(
+                        { variant: variant.id, variant_size: unit?.id ?? null, quantity: 1 },
+                        {
+                            product,
+                            productId: product.id,
+                            variant,
+                            unit,
+                            image,
+                            currentPrice: displayPrice,
+                            originalPrice: originalPrice ?? displayPrice,
+                            stock: unit?.stock ?? variant?.stock ?? product?.stock ?? null,
+                            color: getVariantLabel(variant),
+                            size: unit?.unit?.name ?? unit?.size?.name,
+                            unitType: unit?.unit?.unit_type?.name ?? unit?.size?.unit_type?.name,
+                            shippingFee: product?.shipping_fee,
+                        },
+                    );
+                    await queryClient.invalidateQueries({ queryKey: ["cartProduct"] });
+                    showToast.success("Added to your bag");
+                } catch (error) {
+                    showToast.error(error?.response?.data?.detail || error?.message || "Could not add this item to your bag.");
+                }
+            };
 
             return <article className="product_card" key={key} role="link" tabIndex={0} aria-label={`View ${product.name || "product"}${variantLabel ? ` in ${variantLabel}` : ""}`} onClick={openProduct} onKeyDown={openProductWithKeyboard}>
                 <div className="product_img">
@@ -219,12 +258,10 @@ function Product_card({ products = [], isLoading, error, page = 1, pageSize = 14
                         <button
                             type="button"
                             className="quick-add-bar"
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                openProduct();
-                            }}
+                            onClick={quickAdd}
+                            disabled={/out of stock|unavailable/i.test(availability)}
                         >
-                            VIEW PRODUCT
+                            {/out of stock|unavailable/i.test(availability) ? "OUT OF STOCK" : "QUICK ADD +"}
                         </button>
                     </div>
                     <button className={`favorite_btn ${isWishlisted ? "active" : ""}`} onClick={(event) => addToWishlist(product, event, variant, unit)} aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}><FaHeart /></button>

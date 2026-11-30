@@ -1,8 +1,9 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { hasAuthSession } from "../authUtils";
 
 const ProtectedRoute=({children})=>{
-    return hasAuthSession() ? children : <Navigate to="/login" replace/>;
+    const location = useLocation();
+    return hasAuthSession() ? children : <Navigate to="/login" replace state={{ from: location }} />;
 };
 
 export default ProtectedRoute;

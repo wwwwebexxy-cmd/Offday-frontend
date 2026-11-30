@@ -2,6 +2,7 @@ import "../styles/New_Arrival_Home.css";
 import Newarrival_Query from "../../newArrivals/queries/Newarrival_Query";
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { getImageUrl } from "../../../utils/imageUrl";
 import Product_Query from "../../sale/queries/Product_Query";
 import WishlistQuery from "../../wishlist/queries/WishlistQuery";
@@ -14,6 +15,7 @@ import { getHomepageProductPricing } from "../utils/productPricing";
 import ProductHighlightRail from "./ProductHighlightRail";
 import ProductMessageRail from "./ProductMessageRail";
 import { getProductDetailsPath } from "../../../utils/productUrl";
+import { addToCart_Post } from "../../single product/api/AddToCart_Api";
 
 const MAX_PRODUCTS_PER_SECTION = 16;
 const hasValue = (value) => value !== null && value !== undefined && value !== "";
@@ -48,6 +50,7 @@ function New_Arrival_Home({
     tone = "new",
 }) {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const hasProvidedProducts = Array.isArray(products);
     const { data: rawData, isLoading: newArrivalsLoading, error: newArrivalsError } = Newarrival_Query({ enabled: !hasProvidedProducts });
     const { data: rawShopData, isLoading: shopLoading } = Product_Query({}, { enabled: !hasProvidedProducts });
@@ -142,9 +145,45 @@ function New_Arrival_Home({
                             const isWishlisted = wishlist.some((wishlistItem) => String(wishlistItem.variant) === String(variant?.id) && String(wishlistItem.variant_size ?? "") === String(size?.id ?? ""));
                             const image = getProductImage(item);
                             const { currentPrice, originalPrice, discountPercentage, discountAmount, offerDiscountValue, isFixedOffer, hasOffer } = getHomepageProductPricing(item, variant);
+                            const stock = size?.stock ?? variant?.stock ?? item?.stock;
+                            const isOutOfStock = stock !== null && stock !== undefined && Number(stock) <= 0;
+                            const canQuickAdd = Boolean(variant?.id) && (variant.price_type === "single" || Boolean(size?.id));
                             const savingsLabel = isFixedOffer
                                 ? <><DirhamAmount value={offerDiscountValue ?? discountAmount} /> OFF</>
                                 : `${offerDiscountValue ?? discountPercentage}% OFF`;
+                            const quickAdd = async (event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                if (!canQuickAdd) {
+                                    navigate(productDetailsPath);
+                                    return;
+                                }
+                                if (isOutOfStock) return;
+
+                                try {
+                                    await addToCart_Post(
+                                        { variant: variant.id, variant_size: size?.id ?? null, quantity: 1 },
+                                        {
+                                            product: item,
+                                            productId: item.id,
+                                            variant,
+                                            unit: size,
+                                            image,
+                                            currentPrice,
+                                            originalPrice: originalPrice ?? currentPrice,
+                                            stock: stock ?? null,
+                                            color: variant.color?.name,
+                                            size: size?.unit?.name ?? size?.size?.name,
+                                            unitType: size?.unit?.unit_type?.name ?? size?.size?.unit_type?.name,
+                                            shippingFee: item.shipping_fee,
+                                        },
+                                    );
+                                    await queryClient.invalidateQueries({ queryKey: ["cartProduct"] });
+                                    showToast.success("Added to your bag");
+                                } catch (error) {
+                                    showToast.error(error?.response?.data?.detail || error?.message || "Could not add this item to your bag.");
+                                }
+                            };
 
                             return (
                                 <article key={item.id} className="new-product-card">
@@ -158,7 +197,7 @@ function New_Arrival_Home({
                                         ) : null}
                                         <div className="product-image-stage">
                                             <img src={image ? getImageUrl(image) : undefined} alt={item.name} className="product-img" loading="lazy" decoding="async" />
-                                            <button type="button" className="quick-add-btn" onClick={(event) => { event.stopPropagation(); navigate(productDetailsPath); }}>VIEW PRODUCT</button>
+                                            <button type="button" className="quick-add-btn" onClick={quickAdd} disabled={isOutOfStock}>{isOutOfStock ? "OUT OF STOCK" : canQuickAdd ? "QUICK ADD +" : "VIEW PRODUCT"}</button>
                                         </div>
                                         <button type="button" className={`wishlist-btn ${isWishlisted ? "is-wishlisted" : ""}`} onClick={(event) => addToWishlist(item, event)} aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}>{isWishlisted ? <FaHeart className="heart-icon" /> : <FaRegHeart className="heart-icon" />}</button>
                                     </div>
