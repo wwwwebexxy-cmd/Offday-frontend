@@ -63,6 +63,8 @@ function Cart_page() {
 
         comboOfferTitles: Array.isArray(item.combo_offer_titles) ? item.combo_offer_titles : [],
 
+        comboOfferDetails: Array.isArray(item.combo_offer_details) ? item.combo_offer_details : [],
+
         couponStatus: item.coupon_status || "",
 
         quantity: item.quantity || 1,
@@ -310,6 +312,12 @@ function Cart_page() {
                                             <h4>
                                                 {cart.name}
                                             </h4>
+
+                                            {cart.comboOfferDetails.map((offer) => (
+                                                <p className="cart-combo-offer" key={`${cart.id}-${offer.id}`}>
+                                                    {offer.title || "Combo offer"} · Pair price <DirhamAmount value={offer.pair_total} />
+                                                </p>
+                                            ))}
 
                                             {cart.couponStatus === "COUPON_INACTIVE" && (
                                                 <p className="coupon-inactive-warning" role="alert">

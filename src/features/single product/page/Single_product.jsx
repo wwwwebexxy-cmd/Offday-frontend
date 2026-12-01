@@ -95,6 +95,44 @@ function getProductHeading(name, storageLabel, colorLabel) {
     return heading;
 }
 
+function isAvailableComboVariant(variant) {
+    if (!variant) return false;
+    if (variant.price_type === "multiple") {
+        return (variant.sizes || []).some((unit) => unit.price != null && Number(unit.stock || 0) > 0);
+    }
+    return variant.price != null && Number(variant.stock || 0) > 0;
+}
+
+function comboUnitOptions(variant) {
+    return (variant?.sizes || []).filter((unit) => unit.price != null && Number(unit.stock || 0) > 0);
+}
+
+function comboUnitTypeLabel(unit) {
+    return unit?.unit?.unit_type?.name
+        || unit?.unit?.unit_type
+        || unit?.size?.unit_type?.name
+        || unit?.size?.unit_type
+        || unit?.unit_type?.name
+        || unit?.unit_type
+        || "Choose option";
+}
+
+function resolveComboSelection(offer, savedSelection) {
+    const variants = offer?.other_product?.variants || [];
+    const variant = variants.find((item) => String(item.id) === String(savedSelection?.variantId) && isAvailableComboVariant(item))
+        || variants.find(isAvailableComboVariant)
+        || null;
+    const units = comboUnitOptions(variant);
+    const unit = variant?.price_type === "multiple"
+        ? units.find((item) => String(item.id) === String(savedSelection?.unitId)) || units[0] || null
+        : null;
+    return { variants, variant, units, unit };
+}
+
+function comboVariantLabel(variant, index) {
+    return variant?.color?.name || variant?.sku || `Option ${index + 1}`;
+}
+
 function updateMetaContent(attr, key, value, touched, created) {
     let element = Array.from(document.head.querySelectorAll("meta")).find(
         (item) => item.getAttribute(attr) === key
@@ -293,6 +331,8 @@ function Single_product() {
     const [isImageModalOpen, setIsImageModalOpen] = useState(false);
     const [modalImageIndex, setModalImageIndex] = useState(0);
     const [isAddingToCart, setIsAddingToCart] = useState(false);
+    const [comboSelections, setComboSelections] = useState({});
+    const [selectedComboOfferId, setSelectedComboOfferId] = useState(null);
     const [relatedProducts, setRelatedProducts] = useState([]);
     const [isRelatedProductsOpen, setIsRelatedProductsOpen] = useState(false);
 
@@ -609,6 +649,12 @@ function Single_product() {
         || getStorageOption(selectedVariant);
     const selectedStorageLabel = selectedStorage?.name || "";
     const productHeading = getProductHeading(data.name, selectedStorageLabel, selectedColor?.name);
+    const comboOffers = Array.isArray(data?.combo_offers) ? data.combo_offers : [];
+    const selectedComboOffer = comboOffers.find((offer) => String(offer.id) === String(selectedComboOfferId)) || comboOffers[0] || null;
+    const selectedComboPartner = resolveComboSelection(
+        selectedComboOffer,
+        comboSelections[selectedComboOffer?.id],
+    );
 
     const syncProductSelectionUrl = (variant, sizeOption) => {
         if (!data?.id || !variant?.id) return;
@@ -710,16 +756,59 @@ function Single_product() {
 
         const cartPayload = {
             variant: selectedVariant.id,
-            variant_size: selectedVariant?.price_type === 'single' ? (selectedVariant?.sizes?.[0]?.id || null) : selectedSizeVariant?.id,
+            variant_size: selectedVariant?.price_type === 'single' ? null : selectedSizeVariant?.id,
             quantity: 1
         };
         const cartUnit = selectedVariant?.price_type === 'single'
             ? selectedVariant?.sizes?.[0]
             : selectedSizeVariant;
 
+        const comboOffer = selectedComboOffer;
+        const partnerVariant = selectedComboPartner?.variant;
+        const partnerUnit = selectedComboPartner?.unit;
+        if (comboOffer && (!partnerVariant || (partnerVariant.price_type === 'multiple' && !partnerUnit))) {
+            showToast.warning("Choose an available option for the other combo product.");
+            return;
+        }
+        const partnerPayload = comboOffer ? {
+            variant: partnerVariant.id,
+            variant_size: partnerVariant.price_type === 'multiple' ? partnerUnit?.id : null,
+            quantity: 1,
+        } : null;
+        const partnerImage = partnerVariant?.images?.find((image) => image.is_primary)?.image
+            || partnerVariant?.images?.[0]?.image
+            || comboOffer?.other_product?.image;
+        const partnerPrice = Number(partnerUnit?.discounted_price ?? partnerUnit?.price
+            ?? partnerVariant?.discounted_price ?? partnerVariant?.price ?? 0);
+        const partnerSnapshot = comboOffer ? {
+            product: comboOffer.other_product,
+            productId: comboOffer.other_product?.id,
+            variant: partnerVariant,
+            unit: partnerUnit,
+            name: comboOffer.other_product?.name,
+            image: partnerImage,
+            color: partnerVariant?.color?.name,
+            size: partnerUnit?.unit?.name || partnerUnit?.size?.name,
+            unitType: comboUnitTypeLabel(partnerUnit),
+            currentPrice: partnerPrice,
+            originalPrice: Number(partnerUnit?.price ?? partnerVariant?.price ?? partnerPrice),
+            stock: partnerVariant?.price_type === 'multiple' ? partnerUnit?.stock : partnerVariant?.stock,
+            shippingFee: comboOffer.other_product?.shipping_fee,
+        } : null;
+
         try {
             setIsAddingToCart(true);
             const response = await addToCart_Post(cartPayload, {
+                ...(comboOffer ? {
+                    comboOffer,
+                    comboProductIds: [data.id, comboOffer.other_product?.id],
+                    comboPayload: {
+                        combo_offer_id: comboOffer.id,
+                        combo_variant: partnerPayload.variant,
+                        combo_variant_size: partnerPayload.variant_size,
+                    },
+                    comboItems: [{ payload: partnerPayload, snapshot: partnerSnapshot }],
+                } : {}),
                 product: data,
                 productId: data.id,
                 variant: selectedVariant,
@@ -736,7 +825,7 @@ function Single_product() {
             });
             await refetchCart();
             showToast.success(
-                "Product added to cart"
+                comboOffer ? "Both combo products added to your bag" : "Product added to cart"
             );
             const choices = relatedProductsFromResponse(response);
             if (choices.length) {
@@ -1086,22 +1175,72 @@ function Single_product() {
                         })()}
                     </div>
 
-                    {(data?.combo_offers || []).map((comboOffer) => (
-                        <section className="single-product-combo-offer" key={comboOffer.id} aria-label="Combo offer">
-                            <div className="single-product-combo-copy">
-                                <span className="single-product-combo-eyebrow">COMBO OFFER</span>
-                                <h3>{data?.name} + {comboOffer.other_product?.name}</h3>
-                                {comboOffer.description && <p>{comboOffer.description}</p>}
-                                <div className="single-product-combo-price">
-                                    <span>{comboOffer.discount_type === "PERCENTAGE" ? "Save" : "Both for"}</span>
-                                    <strong>{comboOffer.discount_type === "PERCENTAGE" ? `${Number(comboOffer.discount_percentage)}% off` : <DirhamAmount value={comboOffer.combo_price} />}</strong>
+                    {(data?.combo_offers || []).map((comboOffer) => {
+                        const partner = resolveComboSelection(comboOffer, comboSelections[comboOffer.id]);
+                        const isSelected = String(selectedComboOffer?.id) === String(comboOffer.id);
+                        const partnerImage = partner.variant?.images?.find((image) => image.is_primary)?.image
+                            || partner.variant?.images?.[0]?.image
+                            || comboOffer.other_product?.image;
+                        return (
+                            <section className={`single-product-combo-offer${isSelected ? " is-selected" : ""}`} key={comboOffer.id} aria-label="Combo offer">
+                                <div className="single-product-combo-copy">
+                                    <span className="single-product-combo-eyebrow">COMBO OFFER</span>
+                                    <h3>{data?.name} + {comboOffer.other_product?.name}</h3>
+                                    {comboOffer.description && <p>{comboOffer.description}</p>}
+                                    <div className="single-product-combo-price">
+                                        <span>{comboOffer.discount_type === "PERCENTAGE" ? "Save" : "Both for"}</span>
+                                        <strong>{comboOffer.discount_type === "PERCENTAGE" ? `${Number(comboOffer.discount_percentage)}% off` : <DirhamAmount value={comboOffer.combo_price} />}</strong>
+                                    </div>
+                                    <small>{comboOffer.discount_type === "PERCENTAGE" ? "Add one of each product to your bag; the pair discount applies automatically." : "Add one of each product to your bag; the combo price applies automatically."}</small>
+                                    {partner.variants.length > 1 && (
+                                        <label className="single-product-combo-option">
+                                            <span>Choose {comboOffer.other_product?.name} option</span>
+                                            <select
+                                                value={partner.variant?.id || ""}
+                                                onChange={(event) => {
+                                                    const nextVariant = partner.variants.find((variant) => String(variant.id) === event.target.value);
+                                                    const nextUnit = comboUnitOptions(nextVariant)[0];
+                                                    setComboSelections((current) => ({
+                                                        ...current,
+                                                        [comboOffer.id]: { variantId: nextVariant?.id, unitId: nextUnit?.id },
+                                                    }));
+                                                    if (!isSelected) setSelectedComboOfferId(comboOffer.id);
+                                                }}
+                                            >
+                                                {partner.variants.filter(isAvailableComboVariant).map((variant, index) => (
+                                                    <option key={variant.id} value={variant.id}>{comboVariantLabel(variant, index)}</option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                    )}
+                                    {partner.variant?.price_type === "multiple" && partner.units.length > 0 && (
+                                        <label className="single-product-combo-option">
+                                            <span>{comboUnitTypeLabel(partner.units[0])}</span>
+                                            <select
+                                                value={partner.unit?.id || ""}
+                                                onChange={(event) => {
+                                                    setComboSelections((current) => ({
+                                                        ...current,
+                                                        [comboOffer.id]: { variantId: partner.variant?.id, unitId: event.target.value },
+                                                    }));
+                                                    if (!isSelected) setSelectedComboOfferId(comboOffer.id);
+                                                }}
+                                            >
+                                                {partner.units.map((unit) => (
+                                                    <option key={unit.id} value={unit.id}>{unit.unit?.name || unit.size?.name || "Option"}</option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                    )}
+                                    {comboOffer.other_product?.id && <NavLink to={getProductDetailsPath(comboOffer.other_product)} className="single-product-combo-link">View {comboOffer.other_product.name}</NavLink>}
+                                    <button type="button" className="single-product-combo-select" onClick={() => setSelectedComboOfferId(comboOffer.id)} aria-pressed={isSelected}>
+                                        {isSelected ? "This combo will be added" : "Choose this combo"}
+                                    </button>
                                 </div>
-                                <small>{comboOffer.discount_type === "PERCENTAGE" ? "Add one of each product to your bag; the pair discount applies automatically." : "Add one of each product to your bag; the combo price applies automatically."}</small>
-                                {comboOffer.other_product?.id && <NavLink to={getProductDetailsPath(comboOffer.other_product)} className="single-product-combo-link">View {comboOffer.other_product.name}</NavLink>}
-                            </div>
-                            {comboOffer.other_product?.image && <img className="single-product-combo-image" src={getImageUrl(comboOffer.other_product.image)} alt={comboOffer.other_product.name || "Combo product"} />}
-                        </section>
-                    ))}
+                                {partnerImage && <img className="single-product-combo-image" src={getImageUrl(partnerImage)} alt={comboOffer.other_product?.name || "Combo product"} />}
+                            </section>
+                        );
+                    })}
 
                     <ProductCouponInput value={couponCode} onChange={handleCouponCodeChange} onApply={handleApplyCoupon} applying={isApplyingCoupon} locked={isCouponLocked} error={couponError} />
 
@@ -1180,7 +1319,7 @@ function Single_product() {
                     </div>
 
                     <div className="sigle_product_cart-buy">
-                        <button className="add-to-cart-amazon-btn" onClick={addTocart} disabled={isApplyingCoupon || isAddingToCart}>{isAddingToCart ? "ADDING..." : "ADD TO CART"}</button>
+                        <button className="add-to-cart-amazon-btn" onClick={addTocart} disabled={isApplyingCoupon || isAddingToCart || Boolean(selectedComboOffer && (!selectedComboPartner?.variant || (selectedComboPartner.variant.price_type === "multiple" && !selectedComboPartner.unit)))}>{isAddingToCart ? "ADDING..." : selectedComboOffer ? "ADD COMBO TO BAG" : "ADD TO CART"}</button>
                     </div>
 
                     <div className="sold-by">

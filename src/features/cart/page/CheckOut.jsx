@@ -425,7 +425,13 @@ const Checkout = () => {
 
                                             </p>
 
-                                            {Array.isArray(item.combo_offer_titles) && item.combo_offer_titles.length > 0 && <p className="cart-combo-offer">Combo offer applied: {item.combo_offer_titles.join(", ")}</p>}
+                                            {Array.isArray(item.combo_offer_titles) && item.combo_offer_titles.length > 0 && (!Array.isArray(item.combo_offer_details) || item.combo_offer_details.length === 0) && <p className="cart-combo-offer">Combo offer applied: {item.combo_offer_titles.join(", ")}</p>}
+
+                                            {Array.isArray(item.combo_offer_details) && item.combo_offer_details.map((offer) => (
+                                                <p className="cart-combo-offer" key={`${item.id}-${offer.id}`}>
+                                                    {offer.title || "Combo offer"} · Pair price <DirhamAmount value={offer.pair_total} />
+                                                </p>
+                                            ))}
 
                                         </div>
 
