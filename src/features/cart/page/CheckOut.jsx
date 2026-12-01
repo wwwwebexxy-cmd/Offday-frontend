@@ -27,6 +27,9 @@ const Checkout = () => {
         shipping: 0,
         total: 0,
         discount: 0,
+        comboDiscount: 0,
+        minimumSpendDiscount: 0,
+        minimumSpendOffer: null,
     });
 
     const [loading, setLoading] = useState(true);
@@ -71,6 +74,9 @@ const Checkout = () => {
                 shipping: Number(currentCart.shipping || 0),
                 total: Number(currentCart.total || 0),
                 discount: Number(currentCart.discount || 0),
+                comboDiscount: Number(currentCart.combo_discount || 0),
+                minimumSpendDiscount: Number(currentCart.minimum_spend_discount ?? currentCart.minimum_spend_offer?.discount_amount ?? 0),
+                minimumSpendOffer: currentCart.minimum_spend_offer || null,
             });
 
             return currentCart;
@@ -419,6 +425,8 @@ const Checkout = () => {
 
                                             </p>
 
+                                            {Array.isArray(item.combo_offer_titles) && item.combo_offer_titles.length > 0 && <p className="cart-combo-offer">Combo offer applied: {item.combo_offer_titles.join(", ")}</p>}
+
                                         </div>
 
                                         <div className="offday-summary-price">
@@ -439,7 +447,7 @@ const Checkout = () => {
                                 <span className="offday-subtotal-label">
 
                                     <span>Subtotal</span>
-                                    <small>Price includes 5% VAT</small>
+                                    <small>Inclusive of 5% VAT</small>
 
                                 </span>
 
@@ -450,6 +458,16 @@ const Checkout = () => {
                                 </span>
 
                             </div>
+
+                            {cartSummary.comboDiscount > 0 && <div className="offday-summary-row cart-combo-savings"><span>Combo offer savings included</span><span><DirhamAmount value={cartSummary.comboDiscount} /></span></div>}
+
+                            {cartSummary.minimumSpendOffer && <div className={`cart-minimum-spend-offer${cartSummary.minimumSpendOffer.qualified ? " is-unlocked" : ""}`} role="status">
+                                {cartSummary.minimumSpendOffer.qualified
+                                    ? <strong>{cartSummary.minimumSpendOffer.title} applied</strong>
+                                    : <span>Spend <DirhamAmount value={cartSummary.minimumSpendOffer.remaining_amount} /> more to unlock {cartSummary.minimumSpendOffer.discount_type === "FIXED" ? <><DirhamAmount value={cartSummary.minimumSpendOffer.discount_value} /> off</> : `${Number(cartSummary.minimumSpendOffer.discount_value)}% off`} on orders over <DirhamAmount value={cartSummary.minimumSpendOffer.minimum_spend} />.</span>}
+                            </div>}
+
+                            {cartSummary.minimumSpendDiscount > 0 && <div className="offday-summary-row cart-minimum-spend-discount"><span>{cartSummary.minimumSpendOffer?.title || "Minimum spend offer"}</span><span>-<DirhamAmount value={cartSummary.minimumSpendDiscount} /></span></div>}
 
                             {/* <div className="offday-summary-row">
 
@@ -494,7 +512,7 @@ const Checkout = () => {
 
                                 <span>
 
-                                    Tax
+                                    VAT (5%)
 
                                 </span>
 

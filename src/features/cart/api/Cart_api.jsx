@@ -31,7 +31,16 @@ async function mergeGuestCartIntoAccount() {
 
 export const GetcartProduct = async (options = {}) => {
     try {
-        if (!hasAuthSession()) return getGuestCartSummary();
+        if (!hasAuthSession()) {
+            let minimumSpendOffers = [];
+            try {
+                const offersResponse = await client.get("minimum-spend-offers/");
+                minimumSpendOffers = Array.isArray(offersResponse.data) ? offersResponse.data : [];
+            } catch {
+                // Guest cart remains usable if the public offers endpoint is unavailable.
+            }
+            return getGuestCartSummary(minimumSpendOffers);
+        }
 
         await mergeGuestCartIntoAccount();
         const response = await client.get(`cart/`, { timeout: options.timeout ?? 35000 })

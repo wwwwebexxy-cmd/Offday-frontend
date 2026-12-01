@@ -103,19 +103,61 @@ export function addGuestCartItem(payload, snapshot = {}) {
     return item;
 }
 
-export function getGuestCartSummary() {
+function minimumSpendOfferSummary(subtotal, offers = []) {
+    const availableOffers = (Array.isArray(offers) ? offers : [])
+        .filter((offer) => String(offer?.offer_type || "").toUpperCase() === "MINIMUM_SPEND")
+        .map((offer) => ({
+            ...offer,
+            threshold: Number(offer.minimum_spend || 0),
+            discountType: String(offer.discount_type || "PERCENTAGE").toUpperCase(),
+            discountValue: Number(offer.discount_value ?? (offer.discount_type === "FIXED" ? offer.fixed_amount : offer.discount_percentage) ?? 0),
+        }))
+        .filter((offer) => offer.threshold > 0 && offer.discountValue > 0);
+
+    if (!availableOffers.length) return null;
+
+    const calculateDiscount = (offer) => roundMoney(Math.min(
+        subtotal,
+        offer.discountType === "FIXED"
+            ? offer.discountValue
+            : subtotal * offer.discountValue / 100,
+    ));
+    const qualifiedOffers = availableOffers.filter((offer) => subtotal >= offer.threshold);
+    const selectedOffer = qualifiedOffers.length
+        ? qualifiedOffers.sort((left, right) => calculateDiscount(right) - calculateDiscount(left) || right.threshold - left.threshold)[0]
+        : availableOffers.sort((left, right) => left.threshold - right.threshold || calculateDiscount(right) - calculateDiscount(left))[0];
+    const qualified = subtotal >= selectedOffer.threshold;
+    const discountAmount = qualified ? calculateDiscount(selectedOffer) : 0;
+
+    return {
+        id: selectedOffer.id,
+        title: selectedOffer.title || "Minimum spend offer",
+        minimum_spend: roundMoney(selectedOffer.threshold),
+        discount_type: selectedOffer.discountType,
+        discount_value: selectedOffer.discountValue,
+        qualified,
+        remaining_amount: roundMoney(Math.max(0, selectedOffer.threshold - subtotal)),
+        discount_amount: discountAmount,
+    };
+}
+
+export function getGuestCartSummary(minimumSpendOffers = []) {
     const items = getGuestCartItems().map((item) => ({
         ...item,
         total_price: roundMoney(Number(item.discounted_price || 0) * Number(item.quantity || 1)),
     }));
     const subtotal = roundMoney(items.reduce((total, item) => total + item.total_price, 0));
     const shipping = roundMoney(items.reduce((total, item) => total + Number(item.shipping_fee || 0), 0));
+    const minimumSpendOffer = minimumSpendOfferSummary(subtotal, minimumSpendOffers);
+    const minimumSpendDiscount = Number(minimumSpendOffer?.discount_amount || 0);
 
     return {
         items,
         subtotal,
         shipping,
-        total: roundMoney(subtotal + shipping),
+        minimum_spend_discount: minimumSpendDiscount,
+        minimum_spend_offer: minimumSpendOffer,
+        total: roundMoney(Math.max(0, subtotal - minimumSpendDiscount) + shipping),
         total_items: items.reduce((total, item) => total + Number(item.quantity || 1), 0),
     };
 }

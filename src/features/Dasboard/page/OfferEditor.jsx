@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { FiSave, FiSearch } from "react-icons/fi";
 import { getErrorMessage, getResource, listResource, createResource, updateResource } from "../services/adminApi";
@@ -8,15 +8,19 @@ import { variantOptionMeta } from "../utils/offerVariantLabels";
 import "../styles/OfferEditor.css";
 
 const emptyOffer = {
+    offer_type: "STANDARD",
     title: "",
     description: "",
     discount_type: "PERCENTAGE",
     discount_percentage: "",
     fixed_amount: "",
+    minimum_spend: "",
     start_date: "",
     end_date: "",
     is_active: true,
     product: "",
+    combo_product: "",
+    combo_price: "",
     variants: [],
     variant_mode: "all",
     image: null,
@@ -59,11 +63,15 @@ function readOffer(data = {}) {
     return {
         ...emptyOffer,
         ...data,
+        offer_type: data.offer_type || "STANDARD",
         product: products[0] || "",
+        combo_product: products[1] || "",
         variants,
         variant_mode: variants.length ? "selected" : "all",
         discount_percentage: data.discount_percentage ?? "",
         fixed_amount: data.fixed_amount ?? "",
+        combo_price: data.combo_price ?? "",
+        minimum_spend: data.minimum_spend ?? "",
         start_date: dateValue(data.start_date),
         end_date: dateValue(data.end_date),
         image: null,
@@ -73,19 +81,28 @@ function readOffer(data = {}) {
 export default function OfferEditor() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const editing = Boolean(id);
-    const [form, setForm] = useState(emptyOffer);
+    const [form, setForm] = useState(() => ({
+        ...emptyOffer,
+        offer_type: !id && ["COMBO", "MINIMUM_SPEND"].includes(searchParams.get("type"))
+            ? searchParams.get("type")
+            : "STANDARD",
+    }));
     const [products, setProducts] = useState([]);
     const [variants, setVariants] = useState([]);
     const [variantUnits, setVariantUnits] = useState([]);
     const [units, setUnits] = useState([]);
     const [colors, setColors] = useState([]);
     const [productSearch, setProductSearch] = useState("");
+    const [comboProductSearch, setComboProductSearch] = useState("");
     const [productPickerOpen, setProductPickerOpen] = useState(false);
+    const [comboPickerOpen, setComboPickerOpen] = useState(false);
     const [loading, setLoading] = useState(editing);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const productPickerRef = useRef(null);
+    const comboPickerRef = useRef(null);
 
     useEffect(() => {
         let active = true;
@@ -107,7 +124,9 @@ export default function OfferEditor() {
                 const nextForm = readOffer(offerResponse.data);
                 setForm(nextForm);
                 const selectedProduct = productResponse.find((product) => String(idOf(product)) === String(nextForm.product));
+                const selectedComboProduct = productResponse.find((product) => String(idOf(product)) === String(nextForm.combo_product));
                 setProductSearch(selectedProduct ? productLabel(selectedProduct) : "");
+                setComboProductSearch(selectedComboProduct ? productLabel(selectedComboProduct) : "");
             }
         }).catch((requestError) => {
             if (active) setError(getErrorMessage(requestError, "Could not load offer options."));
@@ -120,6 +139,7 @@ export default function OfferEditor() {
     useEffect(() => {
         const closePicker = (event) => {
             if (!productPickerRef.current?.contains(event.target)) setProductPickerOpen(false);
+            if (!comboPickerRef.current?.contains(event.target)) setComboPickerOpen(false);
         };
         document.addEventListener("mousedown", closePicker);
         return () => document.removeEventListener("mousedown", closePicker);
@@ -133,16 +153,37 @@ export default function OfferEditor() {
     const filteredProducts = useMemo(() => {
         const query = productSearch.trim().toLowerCase();
         return products
+            .filter((product) => String(idOf(product)) !== String(form.combo_product) || String(idOf(product)) === String(form.product))
             .filter((product) => !query || `${productLabel(product)} ${idOf(product)}`.toLowerCase().includes(query))
             .slice(0, 12);
-    }, [products, productSearch]);
+    }, [products, productSearch, form.product, form.combo_product]);
+
+    const filteredComboProducts = useMemo(() => {
+        const query = comboProductSearch.trim().toLowerCase();
+        return products
+            .filter((product) => String(idOf(product)) !== String(form.product) || String(idOf(product)) === String(form.combo_product))
+            .filter((product) => !query || `${productLabel(product)} ${idOf(product)}`.toLowerCase().includes(query))
+            .slice(0, 12);
+    }, [products, comboProductSearch, form.product, form.combo_product]);
 
     const update = (name, value) => setForm((current) => ({ ...current, [name]: value }));
     const selectProduct = (product) => {
         const productId = String(idOf(product));
-        setForm((current) => ({ ...current, product: productId, variants: [], variant_mode: "all" }));
+        setForm((current) => ({
+            ...current,
+            product: productId,
+            combo_product: current.combo_product === productId ? "" : current.combo_product,
+            variants: [],
+            variant_mode: "all",
+        }));
         setProductSearch(productLabel(product));
+        if (String(form.combo_product) === productId) setComboProductSearch("");
         setProductPickerOpen(false);
+    };
+    const selectComboProduct = (product) => {
+        setForm((current) => ({ ...current, combo_product: String(idOf(product)) }));
+        setComboProductSearch(productLabel(product));
+        setComboPickerOpen(false);
     };
     const toggleVariant = (variantId) => setForm((current) => {
         const idValue = String(variantId);
@@ -156,13 +197,19 @@ export default function OfferEditor() {
     const validate = () => {
         if (!form.title.trim()) return "Offer title is required.";
         if (!form.description.trim()) return "Offer description is required.";
-        if (!form.product) return "Select a product for this offer.";
+        if (form.offer_type !== "MINIMUM_SPEND" && !form.product) return "Select a product for this offer.";
+        if (form.offer_type === "COMBO") {
+            if (!form.combo_product) return "Select the second product for this combo offer.";
+            if (String(form.product) === String(form.combo_product)) return "Choose two different products for a combo offer.";
+            if (Number(form.combo_price) <= 0) return "Enter a combo price greater than 0.";
+        }
+        if (form.offer_type === "MINIMUM_SPEND" && Number(form.minimum_spend) <= 0) return "Enter a minimum cart spend greater than 0.";
         if (!form.start_date || !form.end_date) return "Start date and expiry date are required.";
         if (form.end_date < form.start_date) return "Expiry date must be on or after the start date.";
-        if (form.discount_type === "PERCENTAGE" && (Number(form.discount_percentage) <= 0 || Number(form.discount_percentage) > 100)) return "Enter a percentage between 0 and 100.";
-        if (form.discount_type === "FIXED" && Number(form.fixed_amount) <= 0) return "Enter a fixed amount greater than 0.";
-        if (form.variant_mode === "selected" && productVariants.length > 1 && !form.variants.length) return "Select at least one variant or choose All variants.";
-        if (!editing && !(form.image instanceof File)) return "Offer image is required.";
+        if (form.offer_type !== "COMBO" && form.discount_type === "PERCENTAGE" && (Number(form.discount_percentage) <= 0 || Number(form.discount_percentage) > 100)) return "Enter a percentage between 0 and 100.";
+        if (form.offer_type !== "COMBO" && form.discount_type === "FIXED" && Number(form.fixed_amount) <= 0) return "Enter a fixed amount greater than 0.";
+        if (form.offer_type === "STANDARD" && form.variant_mode === "selected" && productVariants.length > 1 && !form.variants.length) return "Select at least one variant or choose All variants.";
+        if (!editing && form.offer_type !== "MINIMUM_SPEND" && !(form.image instanceof File)) return "Offer image is required.";
         return "";
     };
 
@@ -177,16 +224,23 @@ export default function OfferEditor() {
         setSaving(true);
         setError("");
         const data = {
+            offer_type: form.offer_type,
             title: form.title.trim(),
             description: form.description.trim(),
-            discount_type: form.discount_type,
-            discount_percentage: form.discount_type === "PERCENTAGE" ? Number(form.discount_percentage) : null,
-            fixed_amount: form.discount_type === "FIXED" ? Number(form.fixed_amount) : null,
+            combo_price: form.offer_type === "COMBO" ? Number(form.combo_price) : null,
+            minimum_spend: form.offer_type === "MINIMUM_SPEND" ? Number(form.minimum_spend) : null,
+            discount_type: form.offer_type === "COMBO" ? "FIXED" : form.discount_type,
+            discount_percentage: form.offer_type !== "COMBO" && form.discount_type === "PERCENTAGE" ? Number(form.discount_percentage) : null,
+            fixed_amount: form.offer_type !== "COMBO" && form.discount_type === "FIXED" ? Number(form.fixed_amount) : null,
             start_date: form.start_date,
             end_date: form.end_date,
             is_active: Boolean(form.is_active),
-            products: [Number(form.product)],
-            variants: form.variant_mode === "selected" && productVariants.length > 1 ? form.variants.map(Number) : [],
+            products: form.offer_type === "MINIMUM_SPEND"
+                ? []
+                : form.offer_type === "COMBO"
+                    ? [Number(form.product), Number(form.combo_product)]
+                    : [Number(form.product)],
+            variants: form.offer_type === "STANDARD" && form.variant_mode === "selected" && productVariants.length > 1 ? form.variants.map(Number) : [],
         };
         try {
             let payload = data;
@@ -210,20 +264,20 @@ export default function OfferEditor() {
     if (loading) return <div className="admin-page"><LoadingState label="Loading offer editor..." /></div>;
     return <div className="admin-page offer-editor-page">
         <button type="button" className="admin-back-link" onClick={() => navigate("/admin-dashboard/offers")}>Back to Offers</button>
-        <div className="admin-page-header"><div><p className="admin-eyebrow">OFFER MANAGEMENT</p><h2>{editing ? "Edit Offer" : "Create Offer"}</h2><p>Select the product and decide whether the offer applies to all variants or selected variants.</p></div></div>
+        <div className="admin-page-header"><div><p className="admin-eyebrow">OFFER MANAGEMENT</p><h2>{editing ? "Edit Offer" : "Create Offer"}</h2><p>Create a product discount, a two-product combo, or a minimum-spend cart offer.</p></div></div>
         <form className="admin-panel admin-form offer-editor-form" onSubmit={save}>
             <div className="admin-form-grid">
+                <label className="admin-form-field"><span>Offer type *</span><select value={form.offer_type} onChange={(event) => update("offer_type", event.target.value)}><option value="STANDARD">Standard offer</option><option value="COMBO">Combo offer</option><option value="MINIMUM_SPEND">Minimum spend offer</option></select></label>
                 <label className="admin-form-field"><span>Offer title *</span><input value={form.title} onChange={(event) => update("title", event.target.value)} /></label>
-                <label className="admin-form-field"><span>Offer image {!editing && "*"}</span><input type="file" accept="image/*" onChange={(event) => update("image", event.target.files?.[0] || null)} /></label>
+                <label className="admin-form-field"><span>Offer image {!editing && form.offer_type !== "MINIMUM_SPEND" && "*"}</span><input type="file" accept="image/*" required={!editing && form.offer_type !== "MINIMUM_SPEND"} onChange={(event) => update("image", event.target.files?.[0] || null)} /></label>
                 <label className="admin-form-field admin-form-field-wide"><span>Description *</span><textarea rows="4" value={form.description} onChange={(event) => update("description", event.target.value)} /></label>
-                <label className="admin-form-field"><span>Discount type *</span><select value={form.discount_type} onChange={(event) => update("discount_type", event.target.value)}><option value="PERCENTAGE">Percentage</option><option value="FIXED">Fixed amount</option></select></label>
-                {form.discount_type === "PERCENTAGE" ? <label className="admin-form-field"><span>Discount percentage (%) *</span><input type="number" min="0.01" max="100" step="0.01" value={form.discount_percentage} onChange={(event) => update("discount_percentage", event.target.value)} /></label> : <label className="admin-form-field"><span>Fixed amount *</span><input type="number" min="0.01" step="0.01" value={form.fixed_amount} onChange={(event) => update("fixed_amount", event.target.value)} /></label>}
+                {form.offer_type === "COMBO" ? <label className="admin-form-field"><span>Combo price (AED) *</span><input type="number" min="0.01" step="0.01" value={form.combo_price} onChange={(event) => update("combo_price", event.target.value)} /></label> : <>{form.offer_type === "MINIMUM_SPEND" && <label className="admin-form-field"><span>Minimum cart spend (AED) *</span><input type="number" min="0.01" step="0.01" value={form.minimum_spend} onChange={(event) => update("minimum_spend", event.target.value)} placeholder="5000" /></label>}<label className="admin-form-field"><span>Discount type *</span><select value={form.discount_type} onChange={(event) => update("discount_type", event.target.value)}><option value="PERCENTAGE">Percentage</option><option value="FIXED">Fixed amount</option></select></label>{form.discount_type === "PERCENTAGE" ? <label className="admin-form-field"><span>Discount percentage (%) *</span><input type="number" min="0.01" max="100" step="0.01" value={form.discount_percentage} onChange={(event) => update("discount_percentage", event.target.value)} /></label> : <label className="admin-form-field"><span>Fixed amount (AED) *</span><input type="number" min="0.01" step="0.01" value={form.fixed_amount} onChange={(event) => update("fixed_amount", event.target.value)} placeholder="100" /></label>}</>}
                 <label className="admin-form-field"><span>Start date *</span><input type="date" value={form.start_date} onChange={(event) => update("start_date", event.target.value)} /></label>
                 <label className="admin-form-field"><span>Expiry date *</span><input type="date" value={form.end_date} onChange={(event) => update("end_date", event.target.value)} /></label>
             </div>
-            <section className="offer-target-section"><div className="offer-target-heading"><div><h3>Offer target</h3><p>Choose one product. If all variants is selected, every variant of this product receives the offer.</p></div></div>
-                <div className="admin-form-field offer-product-picker" ref={productPickerRef}>
-                    <span>Product *</span>
+            {form.offer_type !== "MINIMUM_SPEND" && <section className="offer-target-section"><div className="offer-target-heading"><div><h3>{form.offer_type === "COMBO" ? "Combo products" : "Offer target"}</h3><p>{form.offer_type === "COMBO" ? "Choose two different products. Add one of each to the bag to receive the combo price." : "Choose one product. The offer can apply to every variant or selected variants."}</p></div></div>
+                <div className={`admin-form-field offer-product-picker${productPickerOpen ? " is-open" : ""}`} ref={productPickerRef}>
+                    <span>{form.offer_type === "COMBO" ? "First product *" : "Product *"}</span>
                     <div className="offer-product-search-wrap">
                         <FiSearch aria-hidden="true" />
                         <input
@@ -236,16 +290,37 @@ export default function OfferEditor() {
                             aria-expanded={productPickerOpen}
                             aria-autocomplete="list"
                         />
+                        {productPickerOpen && <div className="offer-product-suggestions" role="listbox" aria-label="Product suggestions">
+                            {filteredProducts.length ? filteredProducts.map((product) => <button type="button" className="offer-product-suggestion" role="option" key={idOf(product)} onClick={() => selectProduct(product)}><span>{productLabel(product)}</span><small>Product #{idOf(product)}</small></button>) : <p className="offer-product-empty">No matching products found.</p>}
+                        </div>}
                     </div>
-                    {productPickerOpen && <div className="offer-product-suggestions" role="listbox" aria-label="Product suggestions">
-                        {filteredProducts.length ? filteredProducts.map((product) => <button type="button" className="offer-product-suggestion" role="option" key={idOf(product)} onClick={() => selectProduct(product)}><span>{productLabel(product)}</span><small>Product #{idOf(product)}</small></button>) : <p className="offer-product-empty">No matching products found.</p>}
-                    </div>}
                     <small className="offer-field-help">Search by product name, then select a suggestion.</small>
                 </div>
-                {form.product && productVariants.length > 1 && <fieldset className="offer-variant-choice"><legend>Variants</legend><label><input type="radio" name="variant_mode" checked={form.variant_mode === "all"} onChange={() => update("variant_mode", "all")} /> All variants</label><label><input type="radio" name="variant_mode" checked={form.variant_mode === "selected"} onChange={() => update("variant_mode", "selected")} /> Select specific variants</label></fieldset>}
-                {form.product && productVariants.length === 1 && <p className="offer-single-variant-note">This product has one sellable variant ({productVariants[0].price_type === "multiple" ? "multiple-price units" : "single price"}). The product selection will apply the offer to it.</p>}
-                {form.product && form.variant_mode === "selected" && productVariants.length > 1 && <div className="offer-variant-list">{productVariants.map((variant, index) => <label className="offer-variant-option" key={idOf(variant)}><input type="checkbox" checked={form.variants.map(String).includes(String(idOf(variant)))} onChange={() => toggleVariant(idOf(variant))} /><span>Variant {index + 1}{variantLabel(variant, colors) ? ` · ${variantLabel(variant, colors)}` : ""}</span><small>{variantOptionMeta(variant, variantUnits, units)}</small></label>)}</div>}
-            </section>
+                {form.offer_type === "COMBO" && <div className={`admin-form-field offer-product-picker${comboPickerOpen ? " is-open" : ""}`} ref={comboPickerRef}>
+                    <span>Second product *</span>
+                    <div className="offer-product-search-wrap">
+                        <FiSearch aria-hidden="true" />
+                        <input
+                            type="search"
+                            value={comboProductSearch}
+                            onFocus={() => setComboPickerOpen(true)}
+                            onChange={(event) => { setComboProductSearch(event.target.value); setComboPickerOpen(true); }}
+                            placeholder="Search for the second product"
+                            aria-label="Search second combo product"
+                            aria-expanded={comboPickerOpen}
+                            aria-autocomplete="list"
+                        />
+                        {comboPickerOpen && <div className="offer-product-suggestions" role="listbox" aria-label="Second product suggestions">
+                            {filteredComboProducts.length ? filteredComboProducts.map((product) => <button type="button" className="offer-product-suggestion" role="option" key={idOf(product)} onClick={() => selectComboProduct(product)}><span>{productLabel(product)}</span><small>Product #{idOf(product)}</small></button>) : <p className="offer-product-empty">No matching products found.</p>}
+                        </div>}
+                    </div>
+                    <small className="offer-field-help">Both products must be in the bag. The combo price applies once per product pair.</small>
+                </div>}
+                {form.offer_type === "STANDARD" && form.product && productVariants.length > 1 && <fieldset className="offer-variant-choice"><legend>Variants</legend><label><input type="radio" name="variant_mode" checked={form.variant_mode === "all"} onChange={() => update("variant_mode", "all")} /> All variants</label><label><input type="radio" name="variant_mode" checked={form.variant_mode === "selected"} onChange={() => update("variant_mode", "selected")} /> Select specific variants</label></fieldset>}
+                {form.offer_type === "STANDARD" && form.product && productVariants.length === 1 && <p className="offer-single-variant-note">This product has one sellable variant ({productVariants[0].price_type === "multiple" ? "multiple-price units" : "single price"}). The product selection will apply the offer to it.</p>}
+                {form.offer_type === "STANDARD" && form.product && form.variant_mode === "selected" && productVariants.length > 1 && <div className="offer-variant-list">{productVariants.map((variant, index) => <label className="offer-variant-option" key={idOf(variant)}><input type="checkbox" checked={form.variants.map(String).includes(String(idOf(variant)))} onChange={() => toggleVariant(idOf(variant))} /><span>Variant {index + 1}{variantLabel(variant, colors) ? ` · ${variantLabel(variant, colors)}` : ""}</span><small>{variantOptionMeta(variant, variantUnits, units)}</small></label>)}</div>}
+            </section>}
+            {form.offer_type === "MINIMUM_SPEND" && <section className="offer-target-section"><div className="offer-target-heading"><div><h3>Whole cart eligibility</h3><p>The discount is applied once when the merchandise subtotal reaches this amount. Shipping is not counted toward the minimum.</p></div></div></section>}
             <label className="admin-form-field offer-active-toggle"><span>Active</span><input type="checkbox" checked={Boolean(form.is_active)} onChange={(event) => update("is_active", event.target.checked)} /></label>
             {error && <p className="admin-form-error">{error}</p>}
             <div className="admin-modal-actions"><button type="button" className="admin-button secondary" onClick={() => navigate("/admin-dashboard/offers")}>Cancel</button><button className="admin-button primary" disabled={saving}><FiSave /> {saving ? "Saving..." : "Save Offer"}</button></div>

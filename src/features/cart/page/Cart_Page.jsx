@@ -61,6 +61,8 @@ function Cart_page() {
 
         couponCode: item.coupon_code || "",
 
+        comboOfferTitles: Array.isArray(item.combo_offer_titles) ? item.combo_offer_titles : [],
+
         couponStatus: item.coupon_status || "",
 
         quantity: item.quantity || 1,
@@ -239,6 +241,8 @@ function Cart_page() {
 
     const total =
         Number(data?.total || 0);
+    const minimumSpendOffer = data?.minimum_spend_offer;
+    const minimumSpendDiscount = Number(data?.minimum_spend_discount ?? minimumSpendOffer?.discount_amount ?? 0);
 
     if (isLoading)
         return <p>Loading...</p>;
@@ -322,6 +326,8 @@ function Cart_page() {
                                                     {cart.unit_type || "Variant Option"} : {cart.size}
                                                 </p>
                                             )}
+
+                                            {cart.comboOfferTitles.length > 0 && <p className="cart-combo-offer">Combo offer applied: {cart.comboOfferTitles.join(", ")}</p>}
 
                                             <div className="quantity-box">
 
@@ -416,6 +422,16 @@ function Cart_page() {
                                 </span>
 
                             </div>
+
+                            {Number(data?.combo_discount || 0) > 0 && <p className="cart-combo-savings">Combo offer savings included: <DirhamAmount value={data.combo_discount} /></p>}
+
+                            {minimumSpendOffer && <div className={`cart-minimum-spend-offer${minimumSpendOffer.qualified ? " is-unlocked" : ""}`} role="status">
+                                {minimumSpendOffer.qualified
+                                    ? <strong>{minimumSpendOffer.title} applied</strong>
+                                    : <span>Spend <DirhamAmount value={minimumSpendOffer.remaining_amount} /> more to unlock {minimumSpendOffer.discount_type === "FIXED" ? <><DirhamAmount value={minimumSpendOffer.discount_value} /> off</> : `${Number(minimumSpendOffer.discount_value)}% off`} on orders over <DirhamAmount value={minimumSpendOffer.minimum_spend} />.</span>}
+                            </div>}
+
+                            {minimumSpendDiscount > 0 && <div className="price-row cart-minimum-spend-discount"><span>{minimumSpendOffer?.title || "Minimum spend offer"}</span><span>-<DirhamAmount value={minimumSpendDiscount} /></span></div>}
 
                             {shipping > 0 && (
                                 <div className="price-row">

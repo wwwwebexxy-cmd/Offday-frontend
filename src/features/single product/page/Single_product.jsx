@@ -1086,6 +1086,20 @@ function Single_product() {
                         })()}
                     </div>
 
+                    {(data?.combo_offers || []).map((comboOffer) => (
+                        <section className="single-product-combo-offer" key={comboOffer.id} aria-label="Combo offer">
+                            <div className="single-product-combo-copy">
+                                <span className="single-product-combo-eyebrow">COMBO OFFER</span>
+                                <h3>{data?.name} + {comboOffer.other_product?.name}</h3>
+                                {comboOffer.description && <p>{comboOffer.description}</p>}
+                                <div className="single-product-combo-price"><span>Both for</span><strong><DirhamAmount value={comboOffer.combo_price} /></strong></div>
+                                <small>Add one of each product to your bag; the combo price applies automatically.</small>
+                                {comboOffer.other_product?.id && <NavLink to={getProductDetailsPath(comboOffer.other_product)} className="single-product-combo-link">View {comboOffer.other_product.name}</NavLink>}
+                            </div>
+                            {comboOffer.other_product?.image && <img className="single-product-combo-image" src={getImageUrl(comboOffer.other_product.image)} alt={comboOffer.other_product.name || "Combo product"} />}
+                        </section>
+                    ))}
+
                     <ProductCouponInput value={couponCode} onChange={handleCouponCodeChange} onApply={handleApplyCoupon} applying={isApplyingCoupon} locked={isCouponLocked} error={couponError} />
 
                     {(descriptionText || keyFeatures.length > 0) && (

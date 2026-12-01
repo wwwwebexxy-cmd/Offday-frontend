@@ -546,3 +546,45 @@
     }
 
 }
+
+.cart-combo-offer {
+    margin: 8px 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--offday-lime, #C6F135);
+    background: var(--offday-cream, #F4F2EB);
+    color: var(--offday-black, #111111);
+    font-size: 12px;
+    line-height: 1.45;
+}
+.cart-combo-savings {
+    margin: 10px 0;
+    color: var(--offday-muted, #686860);
+    font-size: 12px;
+}
+
+.cart-minimum-spend-offer {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 10px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--offday-lime, #C6F135);
+    border-radius: 8px;
+    background: var(--offday-cream, #F4F2EB);
+    color: var(--offday-black, #111111);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.cart-minimum-spend-offer.is-unlocked {
+    background: var(--offday-lime, #C6F135);
+}
+
+.cart-minimum-spend-offer strong {
+    display: block;
+}
+
+.cart-minimum-spend-discount {
+    color: var(--offday-black, #111111);
+    font-weight: 700;
+}
