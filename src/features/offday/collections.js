@@ -14,11 +14,14 @@ export function collectionSlug(name = "") {
 }
 
 export function getCollections(categories) {
-    const active = Array.isArray(categories)
-        ? categories.filter((category) => category?.is_active !== false && /^OFFDAY\b/i.test(category?.name || ""))
-        : [];
+    if (!Array.isArray(categories) || categories.length === 0) return DEFAULT_COLLECTIONS;
 
-    if (!active.length) return DEFAULT_COLLECTIONS;
+    const active = categories.filter((category) => category?.is_active !== false && (
+        category?.show_in_navbar === true
+        || (category?.show_in_navbar === undefined && /^OFFDAY\b/i.test(category?.name || ""))
+    ));
+
+    if (!active.length) return [];
 
     const ordered = DEFAULT_COLLECTIONS.map((preferred) =>
         active.find((category) => collectionSlug(category.name) === preferred.slug),

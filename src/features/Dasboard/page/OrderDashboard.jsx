@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { FiActivity, FiArchive, FiBox, FiChevronDown, FiClipboard, FiCopy, FiCreditCard, FiDownload, FiEdit3, FiEye, FiGrid, FiImage, FiLayers, FiLogOut, FiMenu, FiPackage, FiPlus, FiPower, FiRefreshCw, FiSettings, FiShield, FiShoppingBag, FiTag, FiToggleLeft, FiToggleRight, FiTrash2, FiTruck, FiUsers, FiX } from "react-icons/fi";
@@ -30,7 +31,7 @@ import "../styles/VariantResponsive.css";
 
 const resources = {
     users: { label: "Users", group: "Customers", fields: ["email", "password", "first_name", "last_name", "role", "is_staff", "is_active"], columns: ["email", "first_name", "last_name", "role", "last_login", "is_active"] },
-    categories: { label: "Categories", group: "Catalog", fields: ["name", "image", "is_active"], columns: ["name", "image", "is_active"] },
+    categories: { label: "Categories", group: "Catalog", fields: ["name", "image", "is_active", "show_in_navbar"], columns: ["name", "image", "show_in_navbar", "is_active"] },
     subcategories: { label: "Subcategories", group: "Catalog", fields: ["category", "name", "image", "is_active"], columns: ["id", "category", "name", "image", "is_active"] },
     offers: { label: "Offers", group: "Catalog", fields: ["title", "description", "image", "discount_type", "discount_percentage", "fixed_amount", "start_date", "end_date", "is_active", "products", "variants"], columns: ["title", "products", "variants", "discount_type", "discount_value", "start_date", "end_date", "is_active"] },
     brands: { label: "Brands", itemLabel: "Brand", group: "Catalog", fields: ["name"], columns: ["name"] },
@@ -88,7 +89,7 @@ const columnLabel = (resource, key) => ({
     products: { id: "Product ID", name: "Product Name", category: "Category Name", subcategory: "Subcategory Name", product_image: "Product Image" },
     orders: { customer_name: "Customer" },
 }[resource]?.[key] || titleize(key));
-const fallbackFields = (resource, fieldNames) => fieldNames.map((name) => ({ name, type: name.includes("description") ? "textarea" : name.includes("active") ? "boolean" : resource === "offers" && ["start_date", "end_date"].includes(name) ? "date" : resource === "offers" && name === "discount" ? "number" : "text", label: resource === "offers" && name === "discount" ? "Discount (%)" : titleize(name), ...(resource === "offers" && name === "discount" ? { min: 0, max: 100, step: 0.01 } : {}) }));
+const fallbackFields = (resource, fieldNames) => fieldNames.map((name) => ({ name, type: name.includes("description") ? "textarea" : name.includes("active") || name === "show_in_navbar" ? "boolean" : resource === "offers" && ["start_date", "end_date"].includes(name) ? "date" : resource === "offers" && name === "discount" ? "number" : "text", label: resource === "offers" && name === "discount" ? "Discount (%)" : name === "show_in_navbar" ? "Show in navbar" : titleize(name), ...(resource === "offers" && name === "discount" ? { min: 0, max: 100, step: 0.01 } : {}) }));
 const normalizeOfferFields = (fields) => fields.map((field) => {
     const name = field.name || field.key;
     if (name === "discount_type") return { ...field, type: "choice", required: true, label: "Discount type", choices: [["PERCENTAGE", "Percentage"], ["FIXED", "Price / Fixed amount"]] };
@@ -160,7 +161,7 @@ function fieldsFromSchema(schema, resource) {
         // dashboard create/edit form.
         if (resource === "brands" && name === "slug") return false;
         if (resource === "users" && ["last_login", "date_joined", "groups", "user_permissions"].includes(name)) return false;
-        if (resource === "categories" && !["name", "image", "is_active"].includes(name)) return false;
+        if (resource === "categories" && !["name", "image", "is_active", "show_in_navbar"].includes(name)) return false;
         if (resource === "subcategories" && !["category", "name", "image", "is_active"].includes(name)) return false;
         if (resource === "unit-types" && name !== "name") return false;
         if (resource === "units" && !["unit_type", "name"].includes(name)) return false;
@@ -204,6 +205,7 @@ function displayValue(row, key, references = []) {
     if (key.includes("percentage")) return `${value}%`;
     if (key.includes("amount") || key.includes("price") || key.includes("discount_value") || key.includes("shipping_fee") || key.includes("shipping_charge")) return money(value);
     if (key.includes("date") || key.endsWith("_at") || key === "valid_until" || key === "valid_from") return date(value);
+    if (key === "show_in_navbar") return <StatusPill value={value ? "Shown" : "Hidden"} />;
     if (key.includes("status") || key === "is_active" || key === "is_staff" || key === "is_default") return <StatusPill value={typeof value === "boolean" ? (value ? "Active" : "Inactive") : value} />;
     return recordLabel(value);
 }
@@ -881,7 +883,8 @@ function OrderEditPage({ id }) {
 
 function ResourceModal({ resource, schema, mode, row, initialValues = {}, onClose, onSaved }) {
     const config = resources[resource];
-    const [values, setValues] = useState(() => normalizeResourceValues({ ...(resource === "offers" ? { discount_type: "PERCENTAGE", is_active: true } : resource === "product-highlights" ? { highlight_type: "message", icon_key: "tag", background_color: "#1B4D44", text_color: "#FFFFFF", display_order: 0, rotation_seconds: 4, is_active: true } : resource === "product-messages" ? { message_type: "text", background_color: "#EAF4FF", text_color: "#173B35", display_order: 0, rotation_seconds: 4, is_active: true } : {}), ...(row || {}), ...initialValues }, resource));
+    const queryClient = useQueryClient();
+    const [values, setValues] = useState(() => normalizeResourceValues({ ...(resource === "categories" ? { is_active: true, show_in_navbar: true } : resource === "offers" ? { discount_type: "PERCENTAGE", is_active: true } : resource === "product-highlights" ? { highlight_type: "message", icon_key: "tag", background_color: "#1B4D44", text_color: "#FFFFFF", display_order: 0, rotation_seconds: 4, is_active: true } : resource === "product-messages" ? { message_type: "text", background_color: "#EAF4FF", text_color: "#173B35", display_order: 0, rotation_seconds: 4, is_active: true } : {}), ...(row || {}), ...initialValues }, resource));
     const [saving, setSaving] = useState(false);
     const [requestError, setRequestError] = useState(null);
     const [references, setReferences] = useState({});
@@ -943,6 +946,7 @@ function ResourceModal({ resource, schema, mode, row, initialValues = {}, onClos
             const payload = cleanPayload(productValues, resource);
             if (mode === "edit") await updateResource(resource, recordId(row), payload, payload instanceof FormData);
             else await createResource(resource, payload, payload instanceof FormData);
+            if (resource === "categories") await queryClient.invalidateQueries({ queryKey: ["homepage"] });
             toast.success(`${itemLabel(resource)} ${mode === "edit" ? "updated" : "created"}`);
             onSaved();
         } catch (error) {
