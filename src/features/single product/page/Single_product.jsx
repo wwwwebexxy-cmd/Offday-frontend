@@ -1092,8 +1092,11 @@ function Single_product() {
                                 <span className="single-product-combo-eyebrow">COMBO OFFER</span>
                                 <h3>{data?.name} + {comboOffer.other_product?.name}</h3>
                                 {comboOffer.description && <p>{comboOffer.description}</p>}
-                                <div className="single-product-combo-price"><span>Both for</span><strong><DirhamAmount value={comboOffer.combo_price} /></strong></div>
-                                <small>Add one of each product to your bag; the combo price applies automatically.</small>
+                                <div className="single-product-combo-price">
+                                    <span>{comboOffer.discount_type === "PERCENTAGE" ? "Save" : "Both for"}</span>
+                                    <strong>{comboOffer.discount_type === "PERCENTAGE" ? `${Number(comboOffer.discount_percentage)}% off` : <DirhamAmount value={comboOffer.combo_price} />}</strong>
+                                </div>
+                                <small>{comboOffer.discount_type === "PERCENTAGE" ? "Add one of each product to your bag; the pair discount applies automatically." : "Add one of each product to your bag; the combo price applies automatically."}</small>
                                 {comboOffer.other_product?.id && <NavLink to={getProductDetailsPath(comboOffer.other_product)} className="single-product-combo-link">View {comboOffer.other_product.name}</NavLink>}
                             </div>
                             {comboOffer.other_product?.image && <img className="single-product-combo-image" src={getImageUrl(comboOffer.other_product.image)} alt={comboOffer.other_product.name || "Combo product"} />}

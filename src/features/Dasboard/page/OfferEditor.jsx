@@ -88,6 +88,7 @@ export default function OfferEditor() {
         offer_type: !id && ["COMBO", "MINIMUM_SPEND"].includes(searchParams.get("type"))
             ? searchParams.get("type")
             : "STANDARD",
+        discount_type: !id && searchParams.get("type") === "COMBO" ? "FIXED" : emptyOffer.discount_type,
     }));
     const [products, setProducts] = useState([]);
     const [variants, setVariants] = useState([]);
@@ -201,7 +202,8 @@ export default function OfferEditor() {
         if (form.offer_type === "COMBO") {
             if (!form.combo_product) return "Select the second product for this combo offer.";
             if (String(form.product) === String(form.combo_product)) return "Choose two different products for a combo offer.";
-            if (Number(form.combo_price) <= 0) return "Enter a combo price greater than 0.";
+            if (form.discount_type === "PERCENTAGE" && (Number(form.discount_percentage) <= 0 || Number(form.discount_percentage) > 100)) return "Enter a pair discount between 0 and 100%.";
+            if (form.discount_type === "FIXED" && Number(form.combo_price) <= 0) return "Enter a combo price greater than 0.";
         }
         if (form.offer_type === "MINIMUM_SPEND" && Number(form.minimum_spend) <= 0) return "Enter a minimum cart spend greater than 0.";
         if (!form.start_date || !form.end_date) return "Start date and expiry date are required.";
@@ -227,10 +229,10 @@ export default function OfferEditor() {
             offer_type: form.offer_type,
             title: form.title.trim(),
             description: form.description.trim(),
-            combo_price: form.offer_type === "COMBO" ? Number(form.combo_price) : null,
+            combo_price: form.offer_type === "COMBO" && form.discount_type === "FIXED" ? Number(form.combo_price) : null,
             minimum_spend: form.offer_type === "MINIMUM_SPEND" ? Number(form.minimum_spend) : null,
-            discount_type: form.offer_type === "COMBO" ? "FIXED" : form.discount_type,
-            discount_percentage: form.offer_type !== "COMBO" && form.discount_type === "PERCENTAGE" ? Number(form.discount_percentage) : null,
+            discount_type: form.discount_type,
+            discount_percentage: form.discount_type === "PERCENTAGE" ? Number(form.discount_percentage) : null,
             fixed_amount: form.offer_type !== "COMBO" && form.discount_type === "FIXED" ? Number(form.fixed_amount) : null,
             start_date: form.start_date,
             end_date: form.end_date,
@@ -267,15 +269,20 @@ export default function OfferEditor() {
         <div className="admin-page-header"><div><p className="admin-eyebrow">OFFER MANAGEMENT</p><h2>{editing ? "Edit Offer" : "Create Offer"}</h2><p>Create a product discount, a two-product combo, or a minimum-spend cart offer.</p></div></div>
         <form className="admin-panel admin-form offer-editor-form" onSubmit={save}>
             <div className="admin-form-grid">
-                <label className="admin-form-field"><span>Offer type *</span><select value={form.offer_type} onChange={(event) => update("offer_type", event.target.value)}><option value="STANDARD">Standard offer</option><option value="COMBO">Combo offer</option><option value="MINIMUM_SPEND">Minimum spend offer</option></select></label>
+                <label className="admin-form-field"><span>Offer type *</span><select value={form.offer_type} onChange={(event) => { const offerType = event.target.value; setForm((current) => ({ ...current, offer_type: offerType, discount_type: offerType === "COMBO" && current.offer_type !== "COMBO" ? "FIXED" : current.offer_type === "COMBO" && offerType !== "COMBO" && current.discount_type === "FIXED" ? "PERCENTAGE" : current.discount_type })); }}><option value="STANDARD">Standard offer</option><option value="COMBO">Combo offer</option><option value="MINIMUM_SPEND">Minimum spend offer</option></select></label>
                 <label className="admin-form-field"><span>Offer title *</span><input value={form.title} onChange={(event) => update("title", event.target.value)} /></label>
                 <label className="admin-form-field"><span>Offer image {!editing && form.offer_type !== "MINIMUM_SPEND" && "*"}</span><input type="file" accept="image/*" required={!editing && form.offer_type !== "MINIMUM_SPEND"} onChange={(event) => update("image", event.target.files?.[0] || null)} /></label>
                 <label className="admin-form-field admin-form-field-wide"><span>Description *</span><textarea rows="4" value={form.description} onChange={(event) => update("description", event.target.value)} /></label>
-                {form.offer_type === "COMBO" ? <label className="admin-form-field"><span>Combo price (AED) *</span><input type="number" min="0.01" step="0.01" value={form.combo_price} onChange={(event) => update("combo_price", event.target.value)} /></label> : <>{form.offer_type === "MINIMUM_SPEND" && <label className="admin-form-field"><span>Minimum cart spend (AED) *</span><input type="number" min="0.01" step="0.01" value={form.minimum_spend} onChange={(event) => update("minimum_spend", event.target.value)} placeholder="5000" /></label>}<label className="admin-form-field"><span>Discount type *</span><select value={form.discount_type} onChange={(event) => update("discount_type", event.target.value)}><option value="PERCENTAGE">Percentage</option><option value="FIXED">Fixed amount</option></select></label>{form.discount_type === "PERCENTAGE" ? <label className="admin-form-field"><span>Discount percentage (%) *</span><input type="number" min="0.01" max="100" step="0.01" value={form.discount_percentage} onChange={(event) => update("discount_percentage", event.target.value)} /></label> : <label className="admin-form-field"><span>Fixed amount (AED) *</span><input type="number" min="0.01" step="0.01" value={form.fixed_amount} onChange={(event) => update("fixed_amount", event.target.value)} placeholder="100" /></label>}</>}
+                {form.offer_type === "COMBO" ? <>
+                    <label className="admin-form-field"><span>Combo pricing *</span><select value={form.discount_type} onChange={(event) => setForm((current) => ({ ...current, discount_type: event.target.value, combo_price: event.target.value === "PERCENTAGE" ? "" : current.combo_price, discount_percentage: event.target.value === "FIXED" ? "" : current.discount_percentage }))}><option value="FIXED">Fixed combo price</option><option value="PERCENTAGE">Percentage discount</option></select></label>
+                    {form.discount_type === "PERCENTAGE"
+                        ? <label className="admin-form-field"><span>Pair discount (%) *</span><input type="number" min="0.01" max="100" step="0.01" value={form.discount_percentage} onChange={(event) => update("discount_percentage", event.target.value)} /></label>
+                        : <label className="admin-form-field"><span>Price for both products (AED) *</span><input type="number" min="0.01" step="0.01" value={form.combo_price} onChange={(event) => update("combo_price", event.target.value)} /></label>}
+                </> : <>{form.offer_type === "MINIMUM_SPEND" && <label className="admin-form-field"><span>Minimum cart spend (AED) *</span><input type="number" min="0.01" step="0.01" value={form.minimum_spend} onChange={(event) => update("minimum_spend", event.target.value)} placeholder="5000" /></label>}<label className="admin-form-field"><span>Discount type *</span><select value={form.discount_type} onChange={(event) => update("discount_type", event.target.value)}><option value="PERCENTAGE">Percentage</option><option value="FIXED">Fixed amount</option></select></label>{form.discount_type === "PERCENTAGE" ? <label className="admin-form-field"><span>Discount percentage (%) *</span><input type="number" min="0.01" max="100" step="0.01" value={form.discount_percentage} onChange={(event) => update("discount_percentage", event.target.value)} /></label> : <label className="admin-form-field"><span>Fixed amount (AED) *</span><input type="number" min="0.01" step="0.01" value={form.fixed_amount} onChange={(event) => update("fixed_amount", event.target.value)} placeholder="100" /></label>}</>}
                 <label className="admin-form-field"><span>Start date *</span><input type="date" value={form.start_date} onChange={(event) => update("start_date", event.target.value)} /></label>
                 <label className="admin-form-field"><span>Expiry date *</span><input type="date" value={form.end_date} onChange={(event) => update("end_date", event.target.value)} /></label>
             </div>
-            {form.offer_type !== "MINIMUM_SPEND" && <section className="offer-target-section"><div className="offer-target-heading"><div><h3>{form.offer_type === "COMBO" ? "Combo products" : "Offer target"}</h3><p>{form.offer_type === "COMBO" ? "Choose two different products. Add one of each to the bag to receive the combo price." : "Choose one product. The offer can apply to every variant or selected variants."}</p></div></div>
+            {form.offer_type !== "MINIMUM_SPEND" && <section className="offer-target-section"><div className="offer-target-heading"><div><h3>{form.offer_type === "COMBO" ? "Combo products" : "Offer target"}</h3><p>{form.offer_type === "COMBO" ? "Choose two different products and set a percentage discount or one fixed price for the pair." : "Choose one product. The offer can apply to every variant or selected variants."}</p></div></div>
                 <div className={`admin-form-field offer-product-picker${productPickerOpen ? " is-open" : ""}`} ref={productPickerRef}>
                     <span>{form.offer_type === "COMBO" ? "First product *" : "Product *"}</span>
                     <div className="offer-product-search-wrap">
@@ -314,7 +321,7 @@ export default function OfferEditor() {
                             {filteredComboProducts.length ? filteredComboProducts.map((product) => <button type="button" className="offer-product-suggestion" role="option" key={idOf(product)} onClick={() => selectComboProduct(product)}><span>{productLabel(product)}</span><small>Product #{idOf(product)}</small></button>) : <p className="offer-product-empty">No matching products found.</p>}
                         </div>}
                     </div>
-                    <small className="offer-field-help">Both products must be in the bag. The combo price applies once per product pair.</small>
+                    <small className="offer-field-help">Both products must be in the bag. The selected discount or fixed pair price applies once per product pair.</small>
                 </div>}
                 {form.offer_type === "STANDARD" && form.product && productVariants.length > 1 && <fieldset className="offer-variant-choice"><legend>Variants</legend><label><input type="radio" name="variant_mode" checked={form.variant_mode === "all"} onChange={() => update("variant_mode", "all")} /> All variants</label><label><input type="radio" name="variant_mode" checked={form.variant_mode === "selected"} onChange={() => update("variant_mode", "selected")} /> Select specific variants</label></fieldset>}
                 {form.offer_type === "STANDARD" && form.product && productVariants.length === 1 && <p className="offer-single-variant-note">This product has one sellable variant ({productVariants[0].price_type === "multiple" ? "multiple-price units" : "single price"}). The product selection will apply the offer to it.</p>}
