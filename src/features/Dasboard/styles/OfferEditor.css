@@ -217,6 +217,15 @@
     margin-top: 5px;
     font-size: 12px;
 }
+.offer-combo-image-preview {
+    display: block;
+    width: min(100%, 520px);
+    max-height: 160px;
+    margin-top: 10px;
+    object-fit: cover;
+    border: 1px solid var(--offday-divider, #D6D4CA);
+    border-radius: 8px;
+}
 
 .offer-variant-choice {
     display: grid;

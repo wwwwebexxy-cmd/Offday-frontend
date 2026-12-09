@@ -152,6 +152,106 @@
     cursor: not-allowed;
 }
 
+.offday-combo-quick-add-backdrop {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgb(17 17 17 / 58%);
+}
+
+.offday-combo-quick-add-dialog {
+    position: relative;
+    width: min(100%, 520px);
+    padding: clamp(24px, 5vw, 38px);
+    background: var(--offday-cream, #F4F2EB);
+    color: var(--offday-black, #111);
+    box-shadow: 0 20px 80px rgb(0 0 0 / 25%);
+}
+
+.offday-combo-quick-add-close {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.offday-combo-quick-add-dialog h2 {
+    max-width: 420px;
+    margin: 8px 0;
+    font-family: var(--offday-display);
+    font-size: clamp(25px, 5vw, 36px);
+    line-height: 1.05;
+}
+
+.offday-combo-quick-add-dialog > p:not(.offday-eyebrow) {
+    margin: 0 0 20px;
+    color: var(--offday-muted, #686860);
+    font-size: 13px;
+}
+
+.offday-combo-quick-add-partner {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.offday-combo-quick-add-partner > img {
+    width: 84px;
+    height: 100px;
+    object-fit: cover;
+    background: #fff;
+}
+
+.offday-combo-quick-add-partner > div {
+    display: grid;
+    gap: 10px;
+}
+
+.offday-combo-quick-add-partner label {
+    display: grid;
+    gap: 5px;
+    color: var(--offday-muted, #686860);
+    font-size: 11px;
+}
+
+.offday-combo-quick-add-partner select {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+    border: 1px solid var(--offday-divider, #D6D4CA);
+    background: #fff;
+    color: var(--offday-black, #111);
+    font: inherit;
+}
+
+.offday-combo-quick-add-submit {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid var(--offday-lime, #C6F135);
+    background: var(--offday-lime, #C6F135);
+    color: var(--offday-black, #111);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .09em;
+    cursor: pointer;
+}
+
+.offday-combo-quick-add-submit:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
 .offday-product-media:hover .offday-quick-add:disabled,
 .offday-product-media:focus-within .offday-quick-add:disabled {
     opacity: 0.55;

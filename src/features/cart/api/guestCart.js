@@ -259,6 +259,17 @@ function applyGuestComboOffers(items) {
                 discount_percentage: offer.discount_percentage ?? null,
                 pair_total: roundMoney(pairPrice - savingPerPair),
                 quantity: matchedQuantity,
+                line_ids: [leftId, rightId],
+                line_totals: [
+                    {
+                        id: leftId,
+                        total_price: roundMoney(leftPrice * matchedQuantity - leftSaving),
+                    },
+                    {
+                        id: rightId,
+                        total_price: roundMoney(rightPrice * matchedQuantity - rightSaving),
+                    },
+                ],
             };
             for (const [itemId, item] of [[leftId, leftItem], [rightId, rightItem]]) {
                 const titles = lineTitles.get(itemId);

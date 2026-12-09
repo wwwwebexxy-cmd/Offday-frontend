@@ -1,0 +1,19 @@
+.combo-offers-page { width: min(100% - 40px, 1280px); margin: 0 auto; padding: clamp(32px, 6vw, 72px) 0 80px; color: var(--offday-black, #111); }
+.combo-offers-heading { max-width: 650px; margin: 0 auto 34px; text-align: center; }
+.combo-offers-heading h1 { margin: 8px 0 12px; font-size: clamp(32px, 5vw, 58px); letter-spacing: .04em; }
+.combo-offers-heading > p:last-child { color: var(--offday-muted, #686860); line-height: 1.65; }
+.combo-offer-list { display: grid; gap: 28px; }
+.combo-offer-card { overflow: hidden; border: 1px solid var(--offday-divider, #D6D4CA); background: var(--offday-white, #fff); }
+.combo-offer-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(16px, 3vw, 30px) 0; }
+.combo-offer-card-heading h2 { margin: 5px 0 0; font-size: clamp(20px, 3vw, 30px); }
+.combo-offer-card-heading > strong { color: var(--offday-black, #111); font-size: clamp(14px, 2vw, 18px); text-align: right; }
+.combo-offer-pair { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 4vw, 42px); padding: 24px 18px 12px; }
+.combo-offer-product-wrap { display: flex; align-items: center; gap: clamp(14px, 4vw, 42px); min-width: 0; }
+.combo-offer-product { display: grid; justify-items: center; gap: 10px; width: min(32vw, 240px); color: var(--offday-black, #111); font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; }
+.combo-offer-product img, .combo-offer-product-placeholder { width: min(32vw, 210px); aspect-ratio: 1; object-fit: cover; background: var(--offday-cream, #F4F2EB); }
+.combo-offer-plus { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid var(--offday-black, #111); border-radius: 50%; font-size: 24px; line-height: 1; }
+.combo-offer-description, .combo-offer-hint { margin: 12px auto; max-width: 700px; color: var(--offday-muted, #686860); line-height: 1.55; text-align: center; }
+.combo-offer-hint { padding: 0 16px 20px; font-size: 13px; }
+.combo-offers-empty { padding: 48px 20px; background: var(--offday-cream, #F4F2EB); text-align: center; }
+.combo-offers-empty a { display: inline-block; margin-top: 10px; padding: 11px 18px; background: var(--offday-lime, #C6F135); color: var(--offday-black, #111); font-weight: 700; text-decoration: none; }
+@media (max-width: 560px) { .combo-offers-page { width: min(100% - 28px, 1280px); } .combo-offer-card-heading { align-items: flex-start; } .combo-offer-card-heading > strong { max-width: 46%; } .combo-offer-pair, .combo-offer-product-wrap { gap: 10px; } .combo-offer-product { font-size: 12px; } .combo-offer-plus { width: 30px; height: 30px; flex-basis: 30px; font-size: 20px; } }

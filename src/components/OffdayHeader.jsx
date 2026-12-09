@@ -5,12 +5,14 @@ import Homepage_Query from "../features/home/queries/Homepage_Query";
 import Cart_query from "../features/cart/queries/Cart_query";
 import { collectionSlug, getCollections } from "../features/offday/collections";
 import { hasAuthSession } from "../features/auth/authUtils";
+import ComboOffersQuery from "../features/offers/queries/ComboOffersQuery";
 import "./offdayHeader.css";
 
 function OffdayHeader() {
     const location = useLocation();
     const navigate = useNavigate();
     const { data: homepageData } = Homepage_Query();
+    const { data: comboOffers = [] } = ComboOffersQuery();
     const { data: cart = {} } = Cart_query();
     const isLoggedIn = hasAuthSession();
     const collections = useMemo(() => getCollections(homepageData?.categories), [homepageData?.categories]);
@@ -97,6 +99,7 @@ function OffdayHeader() {
                         {collection.name}
                     </NavLink>
                 ))}
+                {comboOffers.length > 0 && <NavLink to="/offers/combo">COMBO OFFERS</NavLink>}
             </nav>
 
             {menuOpen && (
@@ -109,6 +112,7 @@ function OffdayHeader() {
                             <span>{collection.name}</span><span aria-hidden="true">↗</span>
                         </NavLink>
                     ))}
+                    {comboOffers.length > 0 && <NavLink to="/offers/combo"><span>Combo offers</span><span aria-hidden="true">↗</span></NavLink>}
                     <Link to="/shop">Shop all</Link>
                     <Link to="/about">Our story</Link>
                     <Link to="/help/contact">Contact</Link>

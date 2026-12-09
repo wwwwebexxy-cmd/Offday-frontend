@@ -7,6 +7,8 @@ import Product_Query from "../../sale/queries/Product_Query";
 import client from "../../../lib/ApiClient";
 import showToast from "../../../utils/toast";
 import { getImageUrl } from "../../../utils/imageUrl";
+import ComboOffersQuery from "../../offers/queries/ComboOffersQuery";
+import ComboOfferBannerCarousel from "../../offers/components/ComboOfferBannerCarousel";
 import { collectionSlug, getCollections } from "../collections";
 import OffdayProductCard from "../components/OffdayProductCard";
 import "./offdayHome.css";
@@ -15,6 +17,7 @@ function OffdayHome() {
     const { data: homepageData = {}, isLoading, isError, error, refetch } = Homepage_Query({ staleTime: 0 });
     const { data: heroSideBanners = [] } = HeroSideBanner_Query({ staleTime: 0 });
     const { data: promoBanners = [] } = PromoBanners_Query({ staleTime: 0 });
+    const { data: comboOffers = [] } = ComboOffersQuery();
     const collections = useMemo(() => getCollections(homepageData.categories), [homepageData.categories]);
     const drops = collections.find((collection) => collectionSlug(collection.name) === "offday-drops");
     const featuredFilter = drops?.id ? { category: drops.id, page_size: 4, sort: "new" } : {};
@@ -25,6 +28,10 @@ function OffdayHome() {
             ? homepageData.hero_banners.filter((banner) => banner?.image)
             : []),
         [homepageData.hero_banners],
+    );
+    const comboBannerOffers = useMemo(
+        () => comboOffers.filter((offer) => offer?.image),
+        [comboOffers],
     );
     const [heroIndex, setHeroIndex] = useState(0);
     const [heroPaused, setHeroPaused] = useState(false);
@@ -184,6 +191,7 @@ function OffdayHome() {
                 ) : (
                     <p className="offday-empty-products">New pieces are on the way. Check back soon.</p>
                 )}
+                <ComboOfferBannerCarousel offers={comboBannerOffers} />
             </section>
 
             <section className="offday-story" aria-labelledby="offday-story-title">

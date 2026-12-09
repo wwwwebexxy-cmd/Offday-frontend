@@ -30,10 +30,10 @@ import "../styles/AdminPolish.css";
 import "../styles/VariantResponsive.css";
 
 const resources = {
-    users: { label: "Users", group: "Customers", fields: ["email", "password", "first_name", "last_name", "role", "is_staff", "is_active"], columns: ["email", "first_name", "last_name", "role", "last_login", "is_active"] },
+    users: { label: "Users", group: "Customers", fields: ["email", "password", "first_name", "last_name", "role", "is_staff", "is_active"], columns: ["email", "first_name", "last_name", "phone", "role", "last_login", "is_active"] },
     categories: { label: "Categories", group: "Catalog", fields: ["name", "image", "is_active", "show_in_navbar"], columns: ["name", "image", "show_in_navbar", "is_active"] },
     subcategories: { label: "Subcategories", group: "Catalog", fields: ["category", "name", "image", "is_active"], columns: ["id", "category", "name", "image", "is_active"] },
-    offers: { label: "Offers", group: "Catalog", fields: ["title", "description", "image", "discount_type", "discount_percentage", "fixed_amount", "start_date", "end_date", "is_active", "products", "variants"], columns: ["title", "products", "variants", "discount_type", "discount_value", "start_date", "end_date", "is_active"] },
+    offers: { label: "Offers", group: "Catalog", fields: ["title", "description", "discount_type", "discount_percentage", "fixed_amount", "start_date", "end_date", "is_active", "products", "target_category", "target_subcategory", "variants"], columns: ["title", "products", "variants", "discount_type", "discount_value", "start_date", "end_date", "is_active"] },
     brands: { label: "Brands", itemLabel: "Brand", group: "Catalog", fields: ["name"], columns: ["name"] },
     colors: { label: "Colors", group: "Catalog", fields: ["name", "code"], columns: ["name", "code"] },
     "unit-types": { label: "Unit Types", group: "Catalog", fields: ["name"], columns: ["name"] },
@@ -573,7 +573,7 @@ function ResourcePage({ resource, schema }) {
     const columns = resource === "offers" ? [
         { key: "offer_type", label: "Type", render: (row) => row?.offer_type === "COMBO" ? "Combo offer" : row?.offer_type === "MINIMUM_SPEND" ? "Spend offer" : "Standard offer" },
         { key: "title", label: "Title", render: (row) => row?.title || "—" },
-        { key: "products", label: "Products", render: (row) => row?.offer_type === "MINIMUM_SPEND" ? "Whole cart" : (Array.isArray(row?.products) ? row.products : []).map((value) => recordLabel(tableReferences.products?.find((item) => String(recordId(item)) === String(value?.id ?? value)) || value)).join(", ") || "—" },
+        { key: "products", label: "Target / Products", render: (row) => row?.offer_type === "MINIMUM_SPEND" ? "Whole cart" : row?.target_subcategory_name || row?.target_category_name || (Array.isArray(row?.products) ? row.products : []).map((value) => recordLabel(tableReferences.products?.find((item) => String(recordId(item)) === String(value?.id ?? value)) || value)).join(", ") || "—" },
         { key: "variants", label: "Variants", render: (row) => row?.offer_type === "MINIMUM_SPEND" ? "All cart items" : row?.offer_type === "COMBO" ? "All product variants" : Array.isArray(row?.variants) && row.variants.length ? `${row.variants.length} selected` : "All variants" },
         { key: "discount_type", label: "Pricing", render: (row) => row?.offer_type === "COMBO" ? String(row?.discount_type).toUpperCase() === "PERCENTAGE" ? "Pair discount" : "Fixed pair price" : row?.offer_type === "MINIMUM_SPEND" ? `From ${money(row?.minimum_spend)}` : String(row?.discount_type || "PERCENTAGE").toUpperCase() === "FIXED" ? "Fixed amount" : "Percentage" },
         { key: "discount_value", label: "Offer value", render: (row) => row?.offer_type === "COMBO" ? String(row?.discount_type).toUpperCase() === "PERCENTAGE" ? `${Number(row?.discount_percentage ?? row?.discount_value)}% off the pair` : `Both for ${money(row?.combo_price)}` : couponDiscount(row) },

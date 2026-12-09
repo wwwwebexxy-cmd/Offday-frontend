@@ -9,6 +9,7 @@ const Single_product = lazy(() => import('../features/single product/page/Single
 const Cart_page = lazy(() => import('../features/cart/page/Cart_Page'))
 const Wishlist = lazy(() => import('../features/wishlist/page/Wishlist'))
 const Offer_poster = lazy(() => import('../hooks/offers/page/Offer_poster'))
+const ComboOffersPage = lazy(() => import('../features/offers/pages/ComboOffersPage'))
 const OrderDashboard = lazy(() => import('../features/Dasboard/page/OrderDashboard'))
 const OffdayInfoPage = lazy(() => import('../features/offday/pages/OffdayInfoPage'))
 const Profile = lazy(() => import('../features/Profile/page/Profile'))
@@ -75,6 +76,7 @@ function Router() {
                 } />
 
                 <Route path="/offers" element={<Offer_poster />} />
+                <Route path="/offers/combo" element={<ComboOffersPage />} />
 
                 <Route path='myorders' element={
                     <ProtectedRoute>

@@ -1,0 +1,115 @@
+.combo-offer-banner-carousel {
+    position: relative;
+    margin: 32px 0;
+    overflow: hidden;
+    touch-action: pan-y;
+}
+
+.combo-offer-banner-carousel-track {
+    display: flex;
+    width: 100%;
+    transition: transform 760ms cubic-bezier(.22, .61, .36, 1);
+    will-change: transform;
+}
+
+.combo-offer-banner-slide {
+    position: relative;
+    display: flex;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 100%;
+    min-height: clamp(240px, 29vw, 410px);
+    align-items: flex-end;
+    overflow: hidden;
+    background: var(--offday-black);
+    color: var(--offday-white);
+    text-decoration: none;
+}
+
+.combo-offer-banner-slide::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(0 0 0 / 68%) 0%, rgb(0 0 0 / 36%) 48%, rgb(0 0 0 / 5%) 100%);
+    content: "";
+}
+
+.combo-offer-banner-slide > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms ease;
+}
+
+.combo-offer-banner-slide:hover > img {
+    transform: scale(1.025);
+}
+
+.combo-offer-banner-slide-copy {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    max-width: 520px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: clamp(24px, 5vw, 64px);
+}
+
+.combo-offer-banner-slide-copy small {
+    color: var(--offday-lime);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .18em;
+}
+
+.combo-offer-banner-slide-copy strong {
+    font-family: var(--offday-display);
+    font-size: clamp(32px, 4.5vw, 62px);
+    letter-spacing: -.055em;
+    line-height: .98;
+}
+
+.combo-offer-banner-slide-copy > span {
+    color: rgb(255 255 255 / 88%);
+    font-size: 13px;
+}
+
+.combo-offer-banner-slide-copy b {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    border-bottom: 1px solid var(--offday-lime);
+    padding-bottom: 5px;
+    color: var(--offday-white);
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+    .combo-offer-banner-carousel {
+        margin: 24px 0;
+    }
+
+    .combo-offer-banner-slide {
+        min-height: 320px;
+    }
+
+    .combo-offer-banner-slide::after {
+        background: linear-gradient(0deg, rgb(0 0 0 / 72%), rgb(0 0 0 / 8%) 92%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .combo-offer-banner-carousel-track {
+        transition: none;
+        will-change: auto;
+    }
+
+    .combo-offer-banner-slide > img {
+        transition: none;
+    }
+}

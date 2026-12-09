@@ -19,6 +19,7 @@ function Signup() {
     const [formData, setFormData] = useState({
         first_name: "",
         email: "",
+        phone: "",
         password: "",
         confirm_password: ""
     });
@@ -183,6 +184,25 @@ function Signup() {
                                 name="email"
                                 placeholder="Enter your email"
                                 value={formData.email}
+                                onChange={handleChange}
+                                required
+                            />
+
+                        </div>
+
+                        <div className="input-group">
+
+                            <label htmlFor="signup-phone">Phone Number *</label>
+
+                            <input
+                                id="signup-phone"
+                                type="tel"
+                                name="phone"
+                                autoComplete="tel"
+                                inputMode="tel"
+                                maxLength={30}
+                                placeholder="Include your country code"
+                                value={formData.phone}
                                 onChange={handleChange}
                                 required
                             />

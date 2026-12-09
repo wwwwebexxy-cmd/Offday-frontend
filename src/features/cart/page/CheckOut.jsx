@@ -12,6 +12,7 @@ import {
     CHECKOUT_PAYMENT_OPTIONS,
     CHECKOUT_WHATSAPP_NUMBER,
 } from "../checkoutOptions";
+import { getComboCartDisplayItems } from "../utils/comboCartPresentation";
 
 const Checkout = () => {
 
@@ -35,6 +36,7 @@ const Checkout = () => {
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState(false);
     const [checkoutError, setCheckoutError] = useState("");
+    const cartDisplayItems = getComboCartDisplayItems(cartItems);
     const fetchAddresses = useCallback(async () => {
 
         try {
@@ -375,75 +377,50 @@ const Checkout = () => {
 
                                 :
 
-                                cartItems.map((item) => (
+                                cartDisplayItems.map((entry) => {
+                                    if (entry.type === "combo") {
+                                        const [first, second] = entry.items;
+                                        return (
+                                            <div key={entry.id} className="offday-summary-item offday-summary-combo-item">
+                                                <div className="offday-summary-combo-images" aria-hidden="true">
+                                                    <img src={getImageUrl(first.product_image || first.image)} alt="" />
+                                                    <span>+</span>
+                                                    <img src={getImageUrl(second.product_image || second.image)} alt="" />
+                                                </div>
+                                                <div className="offday-summary-details">
+                                                    <p className="cart-combo-label">COMBO OFFER</p>
+                                                    <h4>{entry.offer.title || "Combo offer"}</h4>
+                                                    <p className="offday-summary-combo-products">{first.product_name || first.name} + {second.product_name || second.name}</p>
+                                                    {entry.items.map((product, index) => (
+                                                        <p key={String(product.id) + "-option-" + index}>
+                                                            {[product.color, product.size].filter(Boolean).join(" · ")}
+                                                        </p>
+                                                    ))}
+                                                    <p>Qty : {entry.quantity} combo{entry.quantity === 1 ? "" : "s"}</p>
+                                                </div>
+                                                <div className="offday-summary-price"><DirhamAmount value={entry.totalPrice} /></div>
+                                            </div>
+                                        );
+                                    }
 
-                                    <div
-                                        key={item.id}
-                                        className="offday-summary-item"
-                                    >
-
-                                        <div className="offday-summary-image">
-
-                                            <img
-                                                src={getImageUrl(item.product_image)}
-                                                alt={item.product_name}
-                                            />
-
+                                    const item = entry.item;
+                                    return (
+                                        <div key={item.id} className="offday-summary-item">
+                                            <div className="offday-summary-image">
+                                                <img src={getImageUrl(item.product_image || item.image)} alt={item.product_name || item.name} />
+                                            </div>
+                                            <div className="offday-summary-details">
+                                                <h4>{item.product_name || item.name}</h4>
+                                                {item.variant_size !== null && <p>{item.unit_type || "Variant Option"} : {item.size}</p>}
+                                                <p>Color : {item.color}</p>
+                                                {item.coupon_status === "COUPON_INACTIVE" && <p className="coupon-inactive-warning" role="alert">This coupon is no longer active.</p>}
+                                                <p>Qty : {item.quantity}</p>
+                                            </div>
+                                            <div className="offday-summary-price"><DirhamAmount value={Number(item.totalPrice ?? item.total_price)} /></div>
                                         </div>
+                                    );
+                                })
 
-                                        <div className="offday-summary-details">
-
-                                            <h4>
-
-                                                {item.product_name}
-
-                                            </h4>
-
-                                            {item.variant_size !== null && (
-                                                <p>
-
-                                                    {item.unit_type || "Variant Option"} : {item.size}
-
-                                                </p>
-                                            )}
-
-                                            <p>
-
-                                                Color : {item.color}
-
-                                            </p>
-
-                                            {item.coupon_status === "COUPON_INACTIVE" && (
-                                                <p className="coupon-inactive-warning" role="alert">
-                                                    This coupon is no longer active.
-                                                </p>
-                                            )}
-
-                                            <p>
-
-                                                Qty : {item.quantity}
-
-                                            </p>
-
-                                            {Array.isArray(item.combo_offer_titles) && item.combo_offer_titles.length > 0 && (!Array.isArray(item.combo_offer_details) || item.combo_offer_details.length === 0) && <p className="cart-combo-offer">Combo offer applied: {item.combo_offer_titles.join(", ")}</p>}
-
-                                            {Array.isArray(item.combo_offer_details) && item.combo_offer_details.map((offer) => (
-                                                <p className="cart-combo-offer" key={`${item.id}-${offer.id}`}>
-                                                    {offer.title || "Combo offer"} · Pair price <DirhamAmount value={offer.pair_total} />
-                                                </p>
-                                            ))}
-
-                                        </div>
-
-                                        <div className="offday-summary-price">
-
-                                            <DirhamAmount value={Number(item.total_price)} />
-
-                                        </div>
-
-                                    </div>
-
-                                ))
 
                         }
 

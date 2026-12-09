@@ -289,6 +289,41 @@
     white-space:nowrap;
 }
 
+.offday-summary-combo-images{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    gap:4px;
+    width:118px;
+    flex-shrink:0;
+}
+
+.offday-summary-combo-images img{
+    width:52px;
+    height:72px;
+    border-radius:8px;
+    object-fit:cover;
+    background:#f7f7f7;
+}
+
+.offday-summary-combo-images span{
+    color:#4B636D;
+    font-size:12px;
+    font-weight:700;
+}
+
+.offday-summary-combo-item .cart-combo-label{
+    margin:0 0 5px;
+    color:#6b7280;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.14em;
+}
+
+.offday-summary-combo-products{
+    font-weight:600;
+}
+
 .offday-summary-total{
     margin-top:24px;
     padding-top:22px;

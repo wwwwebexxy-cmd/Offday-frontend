@@ -9,6 +9,7 @@ import { getImageUrl } from "../../../utils/imageUrl";
 import { clearCouponApplication, isInactiveCouponError } from "../../coupon/couponState";
 import DirhamAmount from "../../../components/DirhamAmount";
 import { getProductDetailsPath } from "../../../utils/productUrl";
+import { getComboCartDisplayItems } from "../utils/comboCartPresentation";
 
 function Cart_page() {
 
@@ -235,6 +236,59 @@ function Cart_page() {
 
     };
 
+    const changeComboQuantity = async (entry, delta) => {
+        if (!entry || !delta || (delta < 0 && entry.quantity <= 1)) return;
+
+        const updates = entry.items.map((item) => ({
+            item,
+            quantity: Math.max(0, Number(item.quantity || 1) + delta),
+        }));
+        const unavailable = updates.find(({ item, quantity }) => (
+            delta > 0
+            && item.stock !== null
+            && item.stock !== undefined
+            && quantity > Number(item.stock)
+        ));
+        if (unavailable) {
+            showToast.error("One of the combo products does not have enough stock");
+            return;
+        }
+
+        setCartItems((currentItems) => currentItems.flatMap((item) => {
+            const update = updates.find((row) => String(row.item.id) === String(item.id));
+            if (!update) return [item];
+            return update.quantity > 0 ? [{ ...item, quantity: update.quantity }] : [];
+        }));
+
+        try {
+            for (const { item, quantity } of updates) {
+                if (quantity > 0) await saveQuantity(item.id, quantity);
+                else await RemoveCart(item.id);
+            }
+            await refetch();
+        } catch (error) {
+            console.log(error);
+            showToast.error("Could not update the combo quantity");
+            await refetch();
+        }
+    };
+
+    const removeCombo = async (entry) => {
+        try {
+            for (const item of entry.items) {
+                const remainingQuantity = Math.max(0, Number(item.quantity || 1) - entry.quantity);
+                if (remainingQuantity > 0) await saveQuantity(item.id, remainingQuantity);
+                else await RemoveCart(item.id);
+            }
+            showToast.success("Combo removed from bag");
+            await refetch();
+        } catch (error) {
+            console.log(error);
+            showToast.error("Could not remove the combo");
+            await refetch();
+        }
+    };
+
     const subtotal =
         Number(data?.subtotal || 0);
 
@@ -245,6 +299,7 @@ function Cart_page() {
         Number(data?.total || 0);
     const minimumSpendOffer = data?.minimum_spend_offer;
     const minimumSpendDiscount = Number(data?.minimum_spend_discount ?? minimumSpendOffer?.discount_amount ?? 0);
+    const cartDisplayItems = getComboCartDisplayItems(cartItems);
 
     if (isLoading)
         return <p>Loading...</p>;
@@ -280,128 +335,65 @@ function Cart_page() {
                         cartItems.length > 0
                             ? (
 
-                                cartItems.map(cart => (
-
-                                    <div
-                                        className="product"
-                                        key={cart.id}
-                                    >
-
-                                        <img
-
-                                            src={getImageUrl(cart.image)}
-
-                                            alt={cart.name}
-
-                                            onClick={() =>
-                                                navigate(
-                                                    getProductDetailsPath({ name: cart.name, id: cart.product }),
-                                                    {
-                                                        state: {
-                                                            variantId: cart.variant,
-                                                            sizeId: cart.variant_size
-                                                        }
-                                                    }
-                                                )
-                                            }
-
-                                        />
-
-                                        <div className="product-details">
-
-                                            <h4>
-                                                {cart.name}
-                                            </h4>
-
-                                            {cart.comboOfferDetails.map((offer) => (
-                                                <p className="cart-combo-offer" key={`${cart.id}-${offer.id}`}>
-                                                    {offer.title || "Combo offer"} · Pair price <DirhamAmount value={offer.pair_total} />
-                                                </p>
-                                            ))}
-
-                                            {cart.couponStatus === "COUPON_INACTIVE" && (
-                                                <p className="coupon-inactive-warning" role="alert">
-                                                    This coupon is no longer active.
-                                                </p>
-                                            )}
-
-                                            <p>
-                                                Color : {cart.color}
-                                            </p>
-
-                                            {cart.variant_size !== null && (
-                                                <p>
-                                                    {cart.unit_type || "Variant Option"} : {cart.size}
-                                                </p>
-                                            )}
-
-                                            {cart.comboOfferTitles.length > 0 && <p className="cart-combo-offer">Combo offer applied: {cart.comboOfferTitles.join(", ")}</p>}
-
-                                            <div className="quantity-box">
-
-                                                <button
-                                                    onClick={() =>
-                                                        decreaseQuantity(cart.id)
-                                                    }
-                                                >
-                                                    -
-                                                </button>
-
-                                                <span>
-                                                    {cart.quantity}
-                                                </span>
-
-                                                <button
-                                                    onClick={() =>
-                                                        increaseQuantity(cart.id)
-                                                    }
-                                                >
-                                                    +
-                                                </button>
-
+                                cartDisplayItems.map((entry) => {
+                                    if (entry.type === "combo") {
+                                        const [first, second] = entry.items;
+                                        return (
+                                            <div className="product product-combo" key={entry.id}>
+                                                <div className="combo-cart-images" aria-hidden="true">
+                                                    <img src={getImageUrl(first.image || first.product_image)} alt="" />
+                                                    <span>+</span>
+                                                    <img src={getImageUrl(second.image || second.product_image)} alt="" />
+                                                </div>
+                                                <div className="product-details">
+                                                    <p className="cart-combo-label">COMBO OFFER</p>
+                                                    <h4>{entry.offer.title || "Combo offer"}</h4>
+                                                    <p className="combo-cart-products">{first.name || first.product_name} + {second.name || second.product_name}</p>
+                                                    <p>{[first.color, first.size].filter(Boolean).join(" · ")} + {[second.color, second.size].filter(Boolean).join(" · ")}</p>
+                                                    <p>{entry.quantity} combo{entry.quantity === 1 ? "" : "s"}</p>
+                                                    <div className="quantity-box">
+                                                        <button aria-label="Decrease combo quantity" disabled={entry.quantity <= 1} onClick={() => changeComboQuantity(entry, -1)}>-</button>
+                                                        <span>{entry.quantity}</span>
+                                                        <button aria-label="Increase combo quantity" onClick={() => changeComboQuantity(entry, 1)}>+</button>
+                                                    </div>
+                                                    <button className="cart_remove-btn" onClick={() => removeCombo(entry)}>Remove combo</button>
+                                                </div>
+                                                <div className="cart-price"><h5><DirhamAmount value={entry.totalPrice} /></h5></div>
                                             </div>
+                                        );
+                                    }
 
-                                            <button
-
-                                                className="cart_remove-btn"
-
-                                                onClick={() =>
-                                                    removeItem(cart.id)
-                                                }
-
-                                            >
-                                                Remove
-                                            </button>
-
+                                    const cart = entry.item;
+                                    return (
+                                        <div className="product" key={cart.id}>
+                                            <img
+                                                src={getImageUrl(cart.image)}
+                                                alt={cart.name}
+                                                onClick={() => navigate(
+                                                    getProductDetailsPath({ name: cart.name, id: cart.product }),
+                                                    { state: { variantId: cart.variant, sizeId: cart.variant_size } },
+                                                )}
+                                            />
+                                            <div className="product-details">
+                                                <h4>{cart.name}</h4>
+                                                {cart.couponStatus === "COUPON_INACTIVE" && <p className="coupon-inactive-warning" role="alert">This coupon is no longer active.</p>}
+                                                <p>Color : {cart.color}</p>
+                                                {cart.variant_size !== null && <p>{cart.unit_type || "Variant Option"} : {cart.size}</p>}
+                                                <div className="quantity-box">
+                                                    <button onClick={() => decreaseQuantity(cart.id)}>-</button>
+                                                    <span>{cart.quantity}</span>
+                                                    <button onClick={() => increaseQuantity(cart.id)}>+</button>
+                                                </div>
+                                                <button className="cart_remove-btn" onClick={() => removeItem(cart.id)}>Remove</button>
+                                            </div>
+                                            <div className="cart-price">
+                                                {cart.originalPrice > cart.price && <del><DirhamAmount value={cart.originalPrice * cart.quantity} /></del>}
+                                                <h5><DirhamAmount value={cart.totalPrice} /></h5>
+                                            </div>
                                         </div>
-
-                                        <div className="cart-price">
-
-                                            {
-                                                cart.originalPrice >
-                                                cart.price && (
-
-                                                    <del>
-                                                        <DirhamAmount value={cart.originalPrice * cart.quantity} />
-
-                                                    </del>
-
-                                                )
-                                            }
-
-                                            <h5>
-                                                <DirhamAmount value={cart.totalPrice} />
-
-                                            </h5>
-
-                                        </div>
-
-                                    </div>
-
-                                ))
-
+                                    );
+                                })
                             )
-
                             : (
 
                                 <p>
