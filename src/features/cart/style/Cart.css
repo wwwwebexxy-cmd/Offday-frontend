@@ -334,27 +334,78 @@
 }
 
 .product-combo {
-    align-items: flex-start;
-}
-
-.combo-cart-images {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 5px;
-    width: 190px;
-    flex: 0 0 190px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 18px;
 }
 
-.product .combo-cart-images img {
-    width: 78px;
-    height: 94px;
+.combo-cart-body {
+    min-width: 0;
+}
+
+.combo-cart-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    width: min(100%, 480px);
+}
+
+.combo-cart-product {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+    text-align: center;
+}
+
+.product .combo-cart-product img {
+    width: 100%;
+    max-width: 150px;
+    height: auto;
+    aspect-ratio: 4 / 5;
     border-radius: 8px;
+    object-fit: cover;
 }
 
-.combo-cart-images > span {
+.combo-cart-product strong {
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.combo-cart-product small {
     color: var(--offday-muted);
-    font-weight: 700;
+    font-size: 11px;
+}
+
+.combo-cart-plus {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    align-self: center;
+    border: 1px solid var(--offday-divider);
+    border-radius: 50%;
+    font-size: 20px;
+}
+
+.combo-cart-offer-details {
+    margin-top: 18px;
+}
+
+.cart-combo-price {
+    display: grid;
+    justify-items: end;
+    gap: 6px;
+    align-self: start;
+    white-space: nowrap;
+}
+
+.cart-combo-price > span {
+    color: var(--offday-muted);
+    font-size: 11px;
 }
 
 .cart-combo-label {
@@ -370,27 +421,32 @@
 }
 
 @media (max-width: 768px) {
-    .combo-cart-images {
-        width: 150px;
-        flex-basis: 150px;
-    }
-
-    .product .combo-cart-images img {
-        width: 61px;
-        height: 75px;
+    .product-combo {
+        gap: 12px;
     }
 }
 
 @media (max-width: 420px) {
-    .combo-cart-images {
-        width: 116px;
-        flex-basis: 116px;
-        gap: 3px;
+    .product-combo {
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .product .combo-cart-images img {
-        width: 47px;
-        height: 60px;
+    .combo-cart-pair {
+        gap: 8px;
+    }
+
+    .product .combo-cart-product img {
+        max-width: 115px;
+    }
+
+    .combo-cart-plus {
+        width: 26px;
+        height: 26px;
+        font-size: 17px;
+    }
+
+    .cart-combo-price {
+        justify-self: end;
     }
 }
 

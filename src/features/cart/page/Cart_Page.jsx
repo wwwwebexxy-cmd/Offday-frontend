@@ -340,25 +340,36 @@ function Cart_page() {
                                         const [first, second] = entry.items;
                                         return (
                                             <div className="product product-combo" key={entry.id}>
-                                                <div className="combo-cart-images" aria-hidden="true">
-                                                    <img src={getImageUrl(first.image || first.product_image)} alt="" />
-                                                    <span>+</span>
-                                                    <img src={getImageUrl(second.image || second.product_image)} alt="" />
-                                                </div>
-                                                <div className="product-details">
-                                                    <p className="cart-combo-label">COMBO OFFER</p>
-                                                    <h4>{entry.offer.title || "Combo offer"}</h4>
-                                                    <p className="combo-cart-products">{first.name || first.product_name} + {second.name || second.product_name}</p>
-                                                    <p>{[first.color, first.size].filter(Boolean).join(" · ")} + {[second.color, second.size].filter(Boolean).join(" · ")}</p>
-                                                    <p>{entry.quantity} combo{entry.quantity === 1 ? "" : "s"}</p>
-                                                    <div className="quantity-box">
-                                                        <button aria-label="Decrease combo quantity" disabled={entry.quantity <= 1} onClick={() => changeComboQuantity(entry, -1)}>-</button>
-                                                        <span>{entry.quantity}</span>
-                                                        <button aria-label="Increase combo quantity" onClick={() => changeComboQuantity(entry, 1)}>+</button>
+                                                <div className="combo-cart-body">
+                                                    <div className="combo-cart-pair">
+                                                        <div className="combo-cart-product">
+                                                            <img src={getImageUrl(first.image || first.product_image)} alt="" />
+                                                            <strong>{first.name || first.product_name}</strong>
+                                                            <small>{[first.color, first.size].filter(Boolean).join(" · ")}</small>
+                                                        </div>
+                                                        <span className="combo-cart-plus" aria-hidden="true">+</span>
+                                                        <div className="combo-cart-product">
+                                                            <img src={getImageUrl(second.image || second.product_image)} alt="" />
+                                                            <strong>{second.name || second.product_name}</strong>
+                                                            <small>{[second.color, second.size].filter(Boolean).join(" · ")}</small>
+                                                        </div>
                                                     </div>
-                                                    <button className="cart_remove-btn" onClick={() => removeCombo(entry)}>Remove combo</button>
+                                                    <div className="product-details combo-cart-offer-details">
+                                                        <p className="cart-combo-label">COMBO OFFER</p>
+                                                        <h4>{entry.offer.title || "Combo offer"}</h4>
+                                                        <p>{entry.quantity} combo{entry.quantity === 1 ? "" : "s"}</p>
+                                                        <div className="quantity-box">
+                                                            <button aria-label="Decrease combo quantity" disabled={entry.quantity <= 1} onClick={() => changeComboQuantity(entry, -1)}>-</button>
+                                                            <span>{entry.quantity}</span>
+                                                            <button aria-label="Increase combo quantity" onClick={() => changeComboQuantity(entry, 1)}>+</button>
+                                                        </div>
+                                                        <button className="cart_remove-btn" onClick={() => removeCombo(entry)}>Remove combo</button>
+                                                    </div>
                                                 </div>
-                                                <div className="cart-price"><h5><DirhamAmount value={entry.totalPrice} /></h5></div>
+                                                <div className="cart-price cart-combo-price">
+                                                    <span>Combo price</span>
+                                                    <h5><DirhamAmount value={entry.totalPrice} /></h5>
+                                                </div>
                                             </div>
                                         );
                                     }
