@@ -92,7 +92,7 @@ export const getFieldSchema = (schema, resource) => {
 export const getErrorMessage = (error, fallback = "Something went wrong") => {
     const data = error?.response?.data;
     if (error?.response?.status === 401) return "Your session has expired. Please log in again.";
-    if (error?.response?.status === 403) return "You do not have permission to perform this action.";
+    if (error?.response?.status === 403) return data?.detail || "You do not have permission to perform this action.";
     if (error?.response?.status === 404) return "Resource not found.";
     if (typeof data === "string") return data;
     if (data?.detail) return data.detail;
