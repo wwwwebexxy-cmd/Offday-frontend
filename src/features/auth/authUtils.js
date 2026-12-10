@@ -54,7 +54,7 @@ export function getAuthUser() {
 
 export function isSuperAdminUser(user = {}) {
     const role = String(user.role || user.user_role || user.user_type || user.role_name || "").trim().toLowerCase().replace(/[_-]/g, " ");
-    return role === "super admin" || role === "superadmin";
+    return role === "super admin" || role === "superadmin" || user.permissions?.is_super_admin === true;
 }
 
 export function isPrivilegedUser(user = {}) {
