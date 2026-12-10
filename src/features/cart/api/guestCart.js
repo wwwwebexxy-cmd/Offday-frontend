@@ -43,6 +43,24 @@ export function updateGuestCartQuantity(id, quantity) {
     saveGuestCartItems(items);
 }
 
+export function updateGuestComboCartQuantity(lineIds, delta) {
+    const ids = new Set(lineIds.map(String));
+    const items = getGuestCartItems();
+    if (ids.size !== 2 || items.filter((item) => ids.has(String(item.id))).length !== 2 || !Number.isInteger(delta) || delta === 0) {
+        throw new Error("Combo cart items are no longer available.");
+    }
+    const updated = items.map((item) => {
+        if (!ids.has(String(item.id))) return item;
+        const quantity = Number(item.quantity) + delta;
+        if (quantity < 0) throw new Error("Combo quantity cannot be negative.");
+        if (item.stock != null && quantity > Number(item.stock)) {
+            throw new Error(`Only ${item.stock} items available for ${item.product_name}.`);
+        }
+        return { ...item, quantity, total_price: roundMoney(item.discounted_price * quantity) };
+    }).filter((item) => item.quantity > 0);
+    saveGuestCartItems(updated);
+}
+
 export function addGuestCartItems(entries = []) {
     if (!Array.isArray(entries) || !entries.length) return [];
 

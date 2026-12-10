@@ -1007,17 +1007,19 @@
 }
 .single-product-combo-copy { display: grid; gap: 7px; min-width: 0; }
 .single-product-combo-eyebrow { color: var(--offday-black, #111111); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.single-product-combo-eyebrow input { accent-color: var(--offday-black, #111111); vertical-align: middle; }
 .single-product-combo-copy h3 { margin: 0; font-size: 16px; line-height: 1.35; }
 .single-product-combo-copy p { margin: 0; color: var(--offday-muted, #686860); font-size: 12px; line-height: 1.5; }
 .single-product-combo-price { display: flex; align-items: baseline; gap: 9px; }
 .single-product-combo-price span { color: var(--offday-muted, #686860); font-size: 12px; }
 .single-product-combo-price strong { font-size: 21px; }
+.single-product-combo-prices { display: grid; gap: 4px; font-size: 12px; }
+.single-product-combo-prices span { color: var(--offday-muted, #686860); }
+.single-product-combo-prices strong { margin-top: 3px; font-size: 17px; }
 .single-product-combo-copy small { color: var(--offday-muted, #686860); font-size: 11px; line-height: 1.45; }
 .single-product-combo-offer.is-selected { box-shadow: inset 0 0 0 1px var(--offday-black, #111111); }
 .single-product-combo-option { display: grid; gap: 5px; max-width: 320px; color: var(--offday-muted, #686860); font-size: 11px; }
 .single-product-combo-option select { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid var(--offday-divider, #D6D4CA); border-radius: 6px; background: #fff; color: var(--offday-black, #111111); font: inherit; font-size: 12px; }
-.single-product-combo-select { width: fit-content; min-height: 36px; padding: 8px 12px; border: 1px solid var(--offday-black, #111111); border-radius: 5px; background: var(--offday-black, #111111); color: var(--offday-cream, #F4F2EB); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
-.single-product-combo-select[aria-pressed="true"] { background: var(--offday-lime, #C6F135); color: var(--offday-black, #111111); }
 .single-product-combo-link { width: fit-content; color: var(--offday-black, #111111); font-size: 12px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 .single-product-combo-image { width: 76px; height: 76px; flex: 0 0 76px; object-fit: cover; border-radius: 8px; background: #fff; }
 @media (max-width: 480px) {

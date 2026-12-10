@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import client from "../../../lib/ApiClient";
 import "../style/Checkout.css";
 import { getImageUrl } from "../../../utils/imageUrl";
 import showToast from "../../../utils/toast";
-import { GetcartProduct } from "../api/Cart_api";
+import { GetcartProduct, saveComboQuantity } from "../api/Cart_api";
 import { clearCouponApplication, isInactiveCouponError } from "../../coupon/couponState";
 import DirhamAmount from "../../../components/DirhamAmount";
 import {
@@ -35,6 +35,8 @@ const Checkout = () => {
 
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState(false);
+    const [updatingComboId, setUpdatingComboId] = useState(null);
+    const comboUpdatePending = useRef(false);
     const [checkoutError, setCheckoutError] = useState("");
     const cartDisplayItems = getComboCartDisplayItems(cartItems);
     const fetchAddresses = useCallback(async () => {
@@ -93,6 +95,23 @@ const Checkout = () => {
 
     }, []);
 
+    const changeComboQuantity = async (entry, delta) => {
+        if (comboUpdatePending.current || processing || (delta < 0 && entry.quantity <= 1)) return;
+        comboUpdatePending.current = true;
+        setUpdatingComboId(entry.id);
+        try {
+            await saveComboQuantity(entry, delta);
+            await fetchCart();
+            setCheckoutError("");
+        } catch (error) {
+            showToast.error(error?.response?.data?.message || error?.message || "Could not update the combo quantity");
+            await fetchCart();
+        } finally {
+            comboUpdatePending.current = false;
+            setUpdatingComboId(null);
+        }
+    };
+
     useEffect(() => {
         const loadCheckout = async () => {
             await Promise.all([
@@ -108,7 +127,7 @@ const Checkout = () => {
 
     const placeOrder = async () => {
 
-        if (processing) return;
+        if (processing || comboUpdatePending.current) return;
 
         if (!selectedAddress) {
 
@@ -398,7 +417,11 @@ const Checkout = () => {
                                                 <div className="offday-summary-details">
                                                     <p className="cart-combo-label">COMBO OFFER</p>
                                                     <h4>{entry.offer.title || "Combo offer"}</h4>
-                                                    <p>Qty : {entry.quantity} combo{entry.quantity === 1 ? "" : "s"}</p>
+                                                    <div className="offday-summary-combo-quantity">
+                                                        <button type="button" aria-label="Decrease combo quantity" disabled={entry.quantity <= 1 || Boolean(updatingComboId) || processing} onClick={() => changeComboQuantity(entry, -1)}>−</button>
+                                                        <span>Qty: {entry.quantity} combo{entry.quantity === 1 ? "" : "s"}</span>
+                                                        <button type="button" aria-label="Increase combo quantity" disabled={Boolean(updatingComboId) || processing} onClick={() => changeComboQuantity(entry, 1)}>+</button>
+                                                    </div>
                                                 </div>
                                                 <div className="offday-summary-price offday-summary-combo-price">
                                                     <span>Combo price</span>
@@ -539,7 +562,7 @@ const Checkout = () => {
                         <button
                             className="offday-checkout-btn"
                             onClick={placeOrder}
-                            disabled={processing || cartItems.length === 0 || !CHECKOUT_WHATSAPP_NUMBER}
+                            disabled={processing || Boolean(updatingComboId) || cartItems.length === 0 || !CHECKOUT_WHATSAPP_NUMBER}
                         >
 
                             {

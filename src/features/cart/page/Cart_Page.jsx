@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import "../style/Cart.css";
 import { AiOutlineDoubleRight } from "react-icons/ai";
 import Cart_query from "../queries/Cart_query";
-import { RemoveCart, saveQuantity } from "../api/Cart_api";
+import { RemoveCart, saveQuantity, saveComboQuantity } from "../api/Cart_api";
 import { Link, useNavigate } from "react-router-dom";
 import showToast from "../../../utils/toast";
 import { getImageUrl } from "../../../utils/imageUrl";
@@ -23,6 +23,8 @@ function Cart_page() {
     } = Cart_query();
 
     const [cartItems, setCartItems] = useState([]);
+    const [updatingComboId, setUpdatingComboId] = useState(null);
+    const comboUpdatePending = useRef(false);
 
     const timers = useRef({});
     const inactiveCouponsNotified = useRef(new Set());
@@ -236,58 +238,25 @@ function Cart_page() {
 
     };
 
-    const changeComboQuantity = async (entry, delta) => {
-        if (!entry || !delta || (delta < 0 && entry.quantity <= 1)) return;
-
-        const updates = entry.items.map((item) => ({
-            item,
-            quantity: Math.max(0, Number(item.quantity || 1) + delta),
-        }));
-        const unavailable = updates.find(({ item, quantity }) => (
-            delta > 0
-            && item.stock !== null
-            && item.stock !== undefined
-            && quantity > Number(item.stock)
-        ));
-        if (unavailable) {
-            showToast.error("One of the combo products does not have enough stock");
-            return;
-        }
-
-        setCartItems((currentItems) => currentItems.flatMap((item) => {
-            const update = updates.find((row) => String(row.item.id) === String(item.id));
-            if (!update) return [item];
-            return update.quantity > 0 ? [{ ...item, quantity: update.quantity }] : [];
-        }));
-
+    const changeComboQuantity = async (entry, delta, removing = false) => {
+        if (!entry || !delta || comboUpdatePending.current || (delta < 0 && !removing && entry.quantity <= 1)) return;
+        comboUpdatePending.current = true;
+        setUpdatingComboId(entry.id);
         try {
-            for (const { item, quantity } of updates) {
-                if (quantity > 0) await saveQuantity(item.id, quantity);
-                else await RemoveCart(item.id);
-            }
+            await saveComboQuantity(entry, delta);
             await refetch();
+            if (removing) showToast.success("Combo removed from bag");
         } catch (error) {
             console.log(error);
-            showToast.error("Could not update the combo quantity");
+            showToast.error(error?.response?.data?.message || error?.message || "Could not update the combo quantity");
             await refetch();
+        } finally {
+            comboUpdatePending.current = false;
+            setUpdatingComboId(null);
         }
     };
 
-    const removeCombo = async (entry) => {
-        try {
-            for (const item of entry.items) {
-                const remainingQuantity = Math.max(0, Number(item.quantity || 1) - entry.quantity);
-                if (remainingQuantity > 0) await saveQuantity(item.id, remainingQuantity);
-                else await RemoveCart(item.id);
-            }
-            showToast.success("Combo removed from bag");
-            await refetch();
-        } catch (error) {
-            console.log(error);
-            showToast.error("Could not remove the combo");
-            await refetch();
-        }
-    };
+    const removeCombo = (entry) => changeComboQuantity(entry, -entry.quantity, true);
 
     const subtotal =
         Number(data?.subtotal || 0);
@@ -359,11 +328,11 @@ function Cart_page() {
                                                         <h4>{entry.offer.title || "Combo offer"}</h4>
                                                         <p>{entry.quantity} combo{entry.quantity === 1 ? "" : "s"}</p>
                                                         <div className="quantity-box">
-                                                            <button aria-label="Decrease combo quantity" disabled={entry.quantity <= 1} onClick={() => changeComboQuantity(entry, -1)}>-</button>
+                                                            <button aria-label="Decrease combo quantity" disabled={entry.quantity <= 1 || Boolean(updatingComboId)} onClick={() => changeComboQuantity(entry, -1)}>-</button>
                                                             <span>{entry.quantity}</span>
-                                                            <button aria-label="Increase combo quantity" onClick={() => changeComboQuantity(entry, 1)}>+</button>
+                                                            <button aria-label="Increase combo quantity" disabled={Boolean(updatingComboId)} onClick={() => changeComboQuantity(entry, 1)}>+</button>
                                                         </div>
-                                                        <button className="cart_remove-btn" onClick={() => removeCombo(entry)}>Remove combo</button>
+                                                        <button className="cart_remove-btn" disabled={Boolean(updatingComboId)} onClick={() => removeCombo(entry)}>Remove combo</button>
                                                     </div>
                                                 </div>
                                                 <div className="cart-price cart-combo-price">

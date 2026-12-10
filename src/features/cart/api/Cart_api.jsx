@@ -1,6 +1,6 @@
 import client from "../../../lib/ApiClient"
 import { hasAuthSession } from "../../auth/authUtils";
-import { getGuestCartSummary, getGuestCartItems, isGuestCartId, removeGuestCartItem, updateGuestCartQuantity } from "./guestCart";
+import { getGuestCartSummary, getGuestCartItems, isGuestCartId, removeGuestCartItem, updateGuestCartQuantity, updateGuestComboCartQuantity } from "./guestCart";
 
 let guestCartMergePromise = null;
 
@@ -70,6 +70,18 @@ export const saveQuantity = async (id, quantity) => {
         console.error(error);
         throw error;
     }
+};
+
+export const saveComboQuantity = async (entry, delta) => {
+    const lineIds = entry.items.map((item) => item.id);
+    if (lineIds.every(isGuestCartId)) return updateGuestComboCartQuantity(lineIds, delta);
+    if (lineIds.some(isGuestCartId)) throw new Error("Please refresh your bag and try again.");
+    const response = await client.patch("cart/update-combo/", {
+        offer_id: entry.offer.id,
+        line_ids: lineIds,
+        delta,
+    });
+    return response.data;
 };
 
 // remove item in cart 

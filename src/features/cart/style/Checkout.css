@@ -353,6 +353,29 @@
     letter-spacing:.14em;
 }
 
+.offday-summary-combo-quantity{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:8px;
+    font-size:12px;
+}
+
+.offday-summary-combo-quantity button{
+    width:28px;
+    height:28px;
+    border:1px solid var(--offday-divider, #d6d4ca);
+    border-radius:4px;
+    background:var(--offday-cream, #f4f2eb);
+    color:var(--offday-black, #111);
+    cursor:pointer;
+}
+
+.offday-summary-combo-quantity button:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+}
+
 .offday-summary-combo-price{
     display:grid;
     justify-items:end;

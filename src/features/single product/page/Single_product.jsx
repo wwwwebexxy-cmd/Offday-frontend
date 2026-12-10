@@ -37,6 +37,7 @@ import {
 import ProductCouponInput from "../../coupon/components/ProductCouponInput";
 import { hasAuthSession } from "../../auth/authUtils";
 import DirhamAmount from "../../../components/DirhamAmount";
+import { comboPairPrices, comboSelectionPrice } from "../../offers/utils/comboPrices";
 import { getProductDetailsPath, getProductSelectionPath, slugifyProductName } from "../../../utils/productUrl";
 
 function getDescriptionText(value) {
@@ -1178,20 +1179,24 @@ function Single_product() {
                     {(data?.combo_offers || []).map((comboOffer) => {
                         const partner = resolveComboSelection(comboOffer, comboSelections[comboOffer.id]);
                         const isSelected = String(selectedComboOffer?.id) === String(comboOffer.id);
+                        const firstPrice = comboSelectionPrice(selectedVariant, selectedSizeVariant);
+                        const secondPrice = comboSelectionPrice(partner.variant, partner.unit);
+                        const pairPrices = comboPairPrices(comboOffer, firstPrice, secondPrice);
                         const partnerImage = partner.variant?.images?.find((image) => image.is_primary)?.image
                             || partner.variant?.images?.[0]?.image
                             || comboOffer.other_product?.image;
                         return (
                             <section className={`single-product-combo-offer${isSelected ? " is-selected" : ""}`} key={comboOffer.id} aria-label="Combo offer">
                                 <div className="single-product-combo-copy">
-                                    <span className="single-product-combo-eyebrow">COMBO OFFER</span>
+                                    <label className="single-product-combo-eyebrow"><input type="radio" name="selected-combo-offer" checked={isSelected} onChange={() => setSelectedComboOfferId(comboOffer.id)} /> COMBO OFFER</label>
                                     <h3>{data?.name} + {comboOffer.other_product?.name}</h3>
                                     {comboOffer.description && <p>{comboOffer.description}</p>}
-                                    <div className="single-product-combo-price">
-                                        <span>{comboOffer.discount_type === "PERCENTAGE" ? "Save" : "Both for"}</span>
-                                        <strong>{comboOffer.discount_type === "PERCENTAGE" ? `${Number(comboOffer.discount_percentage)}% off` : <DirhamAmount value={comboOffer.combo_price} />}</strong>
-                                    </div>
-                                    <small>{comboOffer.discount_type === "PERCENTAGE" ? "Add one of each product to your bag; the pair discount applies automatically." : "Add one of each product to your bag; the combo price applies automatically."}</small>
+                                    {pairPrices && <div className="single-product-combo-prices">
+                                        <span>{data?.name}: <DirhamAmount value={firstPrice.current} /> {firstPrice.original > firstPrice.current && <del><DirhamAmount value={firstPrice.original} /></del>}</span>
+                                        <span>{comboOffer.other_product?.name}: <DirhamAmount value={secondPrice.current} /> {secondPrice.original > secondPrice.current && <del><DirhamAmount value={secondPrice.original} /></del>}</span>
+                                        <span>Regular pair: <del><DirhamAmount value={pairPrices.oldTotal} /></del></span>
+                                        <strong>Combo offer: <DirhamAmount value={pairPrices.offerTotal} /></strong>
+                                    </div>}
                                     {partner.variants.length > 1 && (
                                         <label className="single-product-combo-option">
                                             <span>Choose {comboOffer.other_product?.name} option</span>
@@ -1233,9 +1238,6 @@ function Single_product() {
                                         </label>
                                     )}
                                     {comboOffer.other_product?.id && <NavLink to={getProductDetailsPath(comboOffer.other_product)} className="single-product-combo-link">View {comboOffer.other_product.name}</NavLink>}
-                                    <button type="button" className="single-product-combo-select" onClick={() => setSelectedComboOfferId(comboOffer.id)} aria-pressed={isSelected}>
-                                        {isSelected ? "This combo will be added" : "Choose this combo"}
-                                    </button>
                                 </div>
                                 {partnerImage && <img className="single-product-combo-image" src={getImageUrl(partnerImage)} alt={comboOffer.other_product?.name || "Combo product"} />}
                             </section>
