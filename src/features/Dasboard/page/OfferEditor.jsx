@@ -7,6 +7,7 @@ import { getErrorMessage, getResource, listResource, createResource, updateResou
 import { LoadingState } from "../components/AdminPrimitives";
 import { variantOptionMeta } from "../utils/offerVariantLabels";
 import { getImageUrl } from "../../../utils/imageUrl";
+import DirhamAmount from "../../../components/DirhamAmount";
 import "../styles/OfferEditor.css";
 
 const emptyOffer = {
@@ -53,6 +54,32 @@ async function listAllResourceRows(resource) {
 
 function productLabel(product) {
     return product?.name || `Product #${idOf(product)}`;
+}
+
+function getProductPriceSummary(product, variants = [], variantUnits = []) {
+    const productId = String(idOf(product));
+    const prices = variants
+        .filter((variant) => String(idOf(variant.product)) === productId)
+        .flatMap((variant) => {
+            if (variant.price_type === "multiple") {
+                return variantUnits
+                    .filter((unit) => String(idOf(unit.variant)) === String(idOf(variant)))
+                    .map((unit) => Number(unit.price));
+            }
+            return [Number(variant.price)];
+        })
+        .filter((price) => Number.isFinite(price) && price > 0);
+
+    const fallbackPrice = Number(product?.starting_price ?? product?.price ?? product?.discounted_price);
+    if (!prices.length && Number.isFinite(fallbackPrice) && fallbackPrice > 0) prices.push(fallbackPrice);
+    if (!prices.length) return null;
+
+    const lowestPrice = Math.min(...prices);
+    return {
+        amount: lowestPrice,
+        maximumAmount: Math.max(...prices),
+        hasPriceRange: prices.some((price) => Math.abs(price - lowestPrice) >= 0.01),
+    };
 }
 
 function variantLabel(variant, colors = []) {
@@ -322,7 +349,14 @@ export default function OfferEditor() {
                             aria-autocomplete="list"
                         />
                         {productPickerOpen && <div className="offer-product-suggestions" role="listbox" aria-label="Product suggestions">
-                            {filteredProducts.length ? filteredProducts.map((product) => <button type="button" className="offer-product-suggestion" role="option" key={idOf(product)} onClick={() => selectProduct(product)}><span>{productLabel(product)}</span><small>Product #{idOf(product)}</small></button>) : <p className="offer-product-empty">No matching products found.</p>}
+                            {filteredProducts.length ? filteredProducts.map((product) => {
+                                const price = getProductPriceSummary(product, variants, variantUnits);
+                                return <button type="button" className="offer-product-suggestion" role="option" key={idOf(product)} onClick={() => selectProduct(product)}>
+                                    <span>{productLabel(product)}</span>
+                                    <strong className="offer-product-suggestion-price">{price ? <>{price.hasPriceRange ? <><DirhamAmount value={price.amount} />–<DirhamAmount value={price.maximumAmount} /></> : <DirhamAmount value={price.amount} />}</> : "Price unavailable"}</strong>
+                                    <small>Product #{idOf(product)}</small>
+                                </button>;
+                            }) : <p className="offer-product-empty">No matching products found.</p>}
                         </div>}
                     </div>
                     <small className="offer-field-help">Search by product name, then select a suggestion.</small>
@@ -342,7 +376,14 @@ export default function OfferEditor() {
                             aria-autocomplete="list"
                         />
                         {comboPickerOpen && <div className="offer-product-suggestions" role="listbox" aria-label="Second product suggestions">
-                            {filteredComboProducts.length ? filteredComboProducts.map((product) => <button type="button" className="offer-product-suggestion" role="option" key={idOf(product)} onClick={() => selectComboProduct(product)}><span>{productLabel(product)}</span><small>Product #{idOf(product)}</small></button>) : <p className="offer-product-empty">No matching products found.</p>}
+                            {filteredComboProducts.length ? filteredComboProducts.map((product) => {
+                                const price = getProductPriceSummary(product, variants, variantUnits);
+                                return <button type="button" className="offer-product-suggestion" role="option" key={idOf(product)} onClick={() => selectComboProduct(product)}>
+                                    <span>{productLabel(product)}</span>
+                                    <strong className="offer-product-suggestion-price">{price ? <>{price.hasPriceRange ? <><DirhamAmount value={price.amount} />–<DirhamAmount value={price.maximumAmount} /></> : <DirhamAmount value={price.amount} />}</> : "Price unavailable"}</strong>
+                                    <small>Product #{idOf(product)}</small>
+                                </button>;
+                            }) : <p className="offer-product-empty">No matching products found.</p>}
                         </div>}
                     </div>
                     <small className="offer-field-help">Both products must be in the bag. The selected discount or fixed pair price applies once per product pair.</small>

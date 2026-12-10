@@ -182,7 +182,10 @@
 
 .offer-product-suggestion {
     display: grid;
-    gap: 3px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 3px;
     width: 100%;
     padding: 10px 12px;
     border: 0;
@@ -191,6 +194,30 @@
     color: inherit;
     text-align: left;
     cursor: pointer;
+}
+
+.offer-product-suggestion > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.offer-product-suggestion-price {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--admin-text, #111827);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.offer-product-suggestion-price .dirham-amount {
+    gap: 4px;
+}
+
+.offer-product-suggestion > small {
+    grid-column: 1;
 }
 
 .offer-product-suggestion:hover,
