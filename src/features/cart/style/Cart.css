@@ -345,11 +345,11 @@
 }
 
 .combo-cart-pair {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     align-items: start;
     gap: 12px;
-    width: min(100%, 480px);
+    width: min(100%, 640px);
 }
 
 .combo-cart-product {
@@ -358,6 +358,7 @@
     gap: 8px;
     min-width: 0;
     text-align: center;
+    width: min(30vw, 145px);
 }
 
 .product .combo-cart-product img {

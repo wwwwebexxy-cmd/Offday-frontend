@@ -46,7 +46,7 @@ export function updateGuestCartQuantity(id, quantity) {
 export function updateGuestComboCartQuantity(lineIds, delta) {
     const ids = new Set(lineIds.map(String));
     const items = getGuestCartItems();
-    if (ids.size !== 2 || items.filter((item) => ids.has(String(item.id))).length !== 2 || !Number.isInteger(delta) || delta === 0) {
+    if (ids.size < 2 || ids.size !== lineIds.length || items.filter((item) => ids.has(String(item.id))).length !== ids.size || !Number.isInteger(delta) || delta === 0) {
         throw new Error("Combo cart items are no longer available.");
     }
     const updated = items.map((item) => {
@@ -217,13 +217,10 @@ function applyGuestComboOffers(items) {
     const candidates = [];
     for (const offer of offersById.values()) {
         const productIds = [...new Set((offer.product_ids || []).map(String))];
-        if (productIds.length !== 2 || !productIds.every((id) => rowsByProduct.has(id))) continue;
-        const leftRows = rowsByProduct.get(productIds[0]);
-        const rightRows = rowsByProduct.get(productIds[1]);
-        const pairPrice = Math.max(...leftRows.map((item) => Number(item.discounted_price || 0)))
-            + Math.max(...rightRows.map((item) => Number(item.discounted_price || 0)));
-        const possibleSavings = comboSaving(offer, pairPrice)
-            * Math.min(quantityByProduct.get(productIds[0]), quantityByProduct.get(productIds[1]));
+        if (productIds.length < 2 || !productIds.every((id) => rowsByProduct.has(id))) continue;
+        const bundlePrice = productIds.reduce((total, id) => total + Math.max(...rowsByProduct.get(id).map((item) => Number(item.discounted_price || 0))), 0);
+        const possibleSavings = comboSaving(offer, bundlePrice)
+            * Math.min(...productIds.map((id) => quantityByProduct.get(id)));
         candidates.push({ offer, productIds, possibleSavings });
     }
     candidates.sort((left, right) => right.possibleSavings - left.possibleSavings || Number(right.offer.id) - Number(left.offer.id));
@@ -234,40 +231,35 @@ function applyGuestComboOffers(items) {
         const pairKey = [...productIds].sort().join(":");
         if (usedPairs.has(pairKey)) continue;
         usedPairs.add(pairKey);
-        const leftRows = rowsByProduct.get(productIds[0]);
-        const rightRows = rowsByProduct.get(productIds[1]);
-        let leftIndex = 0;
-        let rightIndex = 0;
+        const indexes = new Map(productIds.map((id) => [id, 0]));
         let offerSavings = 0;
 
-        while (leftIndex < leftRows.length && rightIndex < rightRows.length) {
-            const leftItem = leftRows[leftIndex];
-            const rightItem = rightRows[rightIndex];
-            const leftId = String(leftItem.id);
-            const rightId = String(rightItem.id);
-            const leftRemaining = quantitiesLeft.get(leftId) || 0;
-            const rightRemaining = quantitiesLeft.get(rightId) || 0;
-            if (!leftRemaining) { leftIndex += 1; continue; }
-            if (!rightRemaining) { rightIndex += 1; continue; }
-
-            const leftPrice = Number(leftItem.discounted_price || 0);
-            const rightPrice = Number(rightItem.discounted_price || 0);
-            const pairPrice = leftPrice + rightPrice;
-            const savingPerPair = comboSaving(offer, pairPrice);
-            if (pairPrice <= 0 || savingPerPair <= 0) break;
-
-            const matchedQuantity = Math.min(leftRemaining, rightRemaining);
-            const leftSavingPerUnit = roundMoney(savingPerPair * leftPrice / pairPrice);
-            const rightSavingPerUnit = roundMoney(savingPerPair - leftSavingPerUnit);
-            const leftSaving = roundMoney(leftSavingPerUnit * matchedQuantity);
-            const rightSaving = roundMoney(rightSavingPerUnit * matchedQuantity);
-            lineTotals.set(leftId, roundMoney(lineTotals.get(leftId) - leftSaving));
-            lineTotals.set(rightId, roundMoney(lineTotals.get(rightId) - rightSaving));
-            lineSavings.set(leftId, roundMoney(lineSavings.get(leftId) + leftSaving));
-            lineSavings.set(rightId, roundMoney(lineSavings.get(rightId) + rightSaving));
-            quantitiesLeft.set(leftId, leftRemaining - matchedQuantity);
-            quantitiesLeft.set(rightId, rightRemaining - matchedQuantity);
-            offerSavings = roundMoney(offerSavings + leftSaving + rightSaving);
+        while (true) {
+            const selected = productIds.map((id) => {
+                const rows = rowsByProduct.get(id);
+                let index = indexes.get(id);
+                while (index < rows.length && !(quantitiesLeft.get(String(rows[index].id)) || 0)) index += 1;
+                indexes.set(id, index);
+                return rows[index] || null;
+            });
+            if (selected.some((item) => !item)) break;
+            const prices = selected.map((item) => Number(item.discounted_price || 0));
+            const bundlePrice = roundMoney(prices.reduce((total, price) => total + price, 0));
+            const savingPerBundle = comboSaving(offer, bundlePrice);
+            if (bundlePrice <= 0 || savingPerBundle <= 0) break;
+            const matchedQuantity = Math.min(...selected.map((item) => quantitiesLeft.get(String(item.id))));
+            let remainingSaving = savingPerBundle;
+            const detailLines = selected.map((item, index) => {
+                const id = String(item.id);
+                const unitSaving = index === selected.length - 1 ? remainingSaving : Math.min(remainingSaving, roundMoney(savingPerBundle * prices[index] / bundlePrice));
+                remainingSaving = roundMoney(remainingSaving - unitSaving);
+                const lineSaving = roundMoney(unitSaving * matchedQuantity);
+                lineTotals.set(id, roundMoney(lineTotals.get(id) - lineSaving));
+                lineSavings.set(id, roundMoney(lineSavings.get(id) + lineSaving));
+                quantitiesLeft.set(id, quantitiesLeft.get(id) - matchedQuantity);
+                return { id, total_price: roundMoney(prices[index] * matchedQuantity - lineSaving) };
+            });
+            offerSavings = roundMoney(offerSavings + savingPerBundle * matchedQuantity);
 
             const detail = {
                 id: offer.id,
@@ -275,21 +267,13 @@ function applyGuestComboOffers(items) {
                 discount_type: offer.discount_type,
                 combo_price: offer.combo_price ?? null,
                 discount_percentage: offer.discount_percentage ?? null,
-                pair_total: roundMoney(pairPrice - savingPerPair),
+                pair_total: roundMoney(bundlePrice - savingPerBundle),
                 quantity: matchedQuantity,
-                line_ids: [leftId, rightId],
-                line_totals: [
-                    {
-                        id: leftId,
-                        total_price: roundMoney(leftPrice * matchedQuantity - leftSaving),
-                    },
-                    {
-                        id: rightId,
-                        total_price: roundMoney(rightPrice * matchedQuantity - rightSaving),
-                    },
-                ],
+                line_ids: selected.map((item) => String(item.id)),
+                line_totals: detailLines,
             };
-            for (const [itemId, item] of [[leftId, leftItem], [rightId, rightItem]]) {
+            for (const item of selected) {
+                const itemId = String(item.id);
                 const titles = lineTitles.get(itemId);
                 if (!titles.includes(detail.title)) titles.push(detail.title);
                 lineDetails.get(itemId).push(detail);

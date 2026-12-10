@@ -4,7 +4,7 @@ import { getImageUrl } from "../../../utils/imageUrl";
 import { getProductDetailsPath } from "../../../utils/productUrl";
 import ComboOffersQuery from "../queries/ComboOffersQuery";
 import ComboOfferBannerCarousel from "../components/ComboOfferBannerCarousel";
-import { comboPairPrices, lowestComboProductPrice } from "../utils/comboPrices";
+import { comboBundlePrices, lowestComboProductPrice } from "../utils/comboPrices";
 import "../styles/ComboOffersPage.css";
 
 function ComboOffersPage() {
@@ -18,18 +18,18 @@ function ComboOffersPage() {
             <header className="combo-offers-heading">
                 <p className="offday-eyebrow">Two pieces. One offer.</p>
                 <h1>COMBO OFFERS</h1>
-                <p>Choose either product to see its details. Add it to your bag and both products will be included at the combo price.</p>
+                <p>Choose any bundle product to see its details. Add the complete bundle to your bag at the combo price.</p>
             </header>
             <ComboOfferBannerCarousel offers={offers} getOfferHref={(offer) => "#combo-" + offer.id} />
             {offers.length ? <div className="combo-offer-list">
                 {offers.map((offer) => {
                     const prices = (offer.combo_products || []).map(lowestComboProductPrice);
-                    const pair = comboPairPrices(offer, prices[0], prices[1]);
+                    const pair = comboBundlePrices(offer, prices);
                     return (
                         <article className="combo-offer-card" key={offer.id}>
                         <div className="combo-offer-card-heading">
                             <div><p className="offday-eyebrow">COMBO OFFER</p><h2>{offer.title || "Combo offer"}</h2></div>
-                            <strong>{offer.discount_type === "PERCENTAGE" ? `${Number(offer.discount_percentage)}% off the pair` : <>Both for <DirhamAmount value={offer.combo_price} /></>}</strong>
+                            <strong>{offer.discount_type === "PERCENTAGE" ? `${Number(offer.discount_percentage)}% off the bundle` : <>Bundle for <DirhamAmount value={offer.combo_price} /></>}</strong>
                         </div>
                         {offer.description && <p className="combo-offer-description">{offer.description}</p>}
                         <div className="combo-offer-pair" id={`combo-${offer.id}`}>
@@ -44,8 +44,8 @@ function ComboOffersPage() {
                                 </div>
                             ))}
                         </div>
-                        {pair && <div className="combo-offer-total"><span>Regular pair <del><DirhamAmount value={pair.oldTotal} /></del></span><strong>Combo offer <DirhamAmount value={pair.offerTotal} /></strong></div>}
-                        <p className="combo-offer-hint">Open either product to choose options and add both items to your bag.</p>
+                        {pair && <div className="combo-offer-total"><span>Regular bundle <del><DirhamAmount value={pair.oldTotal} /></del></span><strong>Combo offer <DirhamAmount value={pair.offerTotal} /></strong></div>}
+                        <p className="combo-offer-hint">Open any product to choose options and add the complete bundle to your bag.</p>
                         </article>
                     );
                 })}

@@ -92,7 +92,7 @@ function ComboOfferBannerCarousel({ offers = [], getOfferHref = () => "/offers/c
                             <strong>{offer.title || "Combo offer"}</strong>
                             <span>
                                 {offer.discount_type === "PERCENTAGE"
-                                    ? Number(offer.discount_percentage) + "% off the pair"
+                                    ? Number(offer.discount_percentage) + "% off the bundle"
                                     : <>Both for <DirhamAmount value={offer.combo_price} /></>}
                             </span>
                             <b>Shop the combo <span aria-hidden="true">↗</span></b>

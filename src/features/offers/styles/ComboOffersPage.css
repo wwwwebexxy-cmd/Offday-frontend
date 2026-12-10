@@ -7,7 +7,7 @@
 .combo-offer-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(16px, 3vw, 30px) 0; }
 .combo-offer-card-heading h2 { margin: 5px 0 0; font-size: clamp(20px, 3vw, 30px); }
 .combo-offer-card-heading > strong { color: var(--offday-black, #111); font-size: clamp(14px, 2vw, 18px); text-align: right; }
-.combo-offer-pair { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 4vw, 42px); padding: 24px 18px 12px; }
+.combo-offer-pair { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(14px, 4vw, 42px); padding: 24px 18px 12px; }
 .combo-offer-product-wrap { display: flex; align-items: center; gap: clamp(14px, 4vw, 42px); min-width: 0; }
 .combo-offer-product { display: grid; justify-items: center; gap: 10px; width: min(32vw, 240px); color: var(--offday-black, #111); font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; }
 .combo-offer-product img, .combo-offer-product-placeholder { width: min(32vw, 210px); aspect-ratio: 1; object-fit: cover; background: var(--offday-cream, #F4F2EB); }

@@ -25,7 +25,7 @@ export function getComboCartDisplayItems(items = []) {
 
     sourceItems.forEach((item) => {
         getOfferDetails(item).forEach((detail) => {
-            if (!Array.isArray(detail.line_ids) || detail.line_ids.length !== 2) return;
+            if (!Array.isArray(detail.line_ids) || detail.line_ids.length < 2) return;
             const lineIds = detail.line_ids.map(String);
             const key = JSON.stringify([String(detail.id), ...[...lineIds].sort()]);
             if (!pairDetails.has(key)) pairDetails.set(key, { detail, lineIds });
@@ -34,21 +34,17 @@ export function getComboCartDisplayItems(items = []) {
 
     const displayItems = [];
     pairDetails.forEach(({ detail, lineIds }, key) => {
-        const [firstId, secondId] = lineIds;
-        const firstItem = itemsById.get(firstId);
-        const secondItem = itemsById.get(secondId);
-        if (!firstItem || !secondItem) return;
+        const bundleItems = lineIds.map((id) => itemsById.get(id));
+        if (bundleItems.some((item) => !item)) return;
 
         const requestedQuantity = Math.max(0, Number(detail.quantity || 0));
         const quantity = Math.min(
             requestedQuantity,
-            quantityLeft.get(firstId) || 0,
-            quantityLeft.get(secondId) || 0,
+            ...lineIds.map((id) => quantityLeft.get(id) || 0),
         );
         if (!quantity) return;
 
-        quantityLeft.set(firstId, quantityLeft.get(firstId) - quantity);
-        quantityLeft.set(secondId, quantityLeft.get(secondId) - quantity);
+        lineIds.forEach((id) => quantityLeft.set(id, quantityLeft.get(id) - quantity));
 
         const ratio = requestedQuantity ? quantity / requestedQuantity : 0;
         (Array.isArray(detail.line_totals) ? detail.line_totals : []).forEach((line) => {
@@ -62,7 +58,7 @@ export function getComboCartDisplayItems(items = []) {
             type: "combo",
             id: "combo:" + key,
             offer: detail,
-            items: [firstItem, secondItem],
+            items: bundleItems,
             quantity,
             totalPrice: roundMoney(Number(detail.pair_total || 0) * quantity),
         });

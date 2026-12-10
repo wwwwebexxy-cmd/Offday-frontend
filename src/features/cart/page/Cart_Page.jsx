@@ -306,22 +306,18 @@ function Cart_page() {
 
                                 cartDisplayItems.map((entry) => {
                                     if (entry.type === "combo") {
-                                        const [first, second] = entry.items;
                                         return (
                                             <div className="product product-combo" key={entry.id}>
                                                 <div className="combo-cart-body">
                                                     <div className="combo-cart-pair">
-                                                        <div className="combo-cart-product">
-                                                            <img src={getImageUrl(first.image || first.product_image)} alt="" />
-                                                            <strong>{first.name || first.product_name}</strong>
-                                                            <small>{[first.color, first.size].filter(Boolean).join(" · ")}</small>
-                                                        </div>
-                                                        <span className="combo-cart-plus" aria-hidden="true">+</span>
-                                                        <div className="combo-cart-product">
-                                                            <img src={getImageUrl(second.image || second.product_image)} alt="" />
-                                                            <strong>{second.name || second.product_name}</strong>
-                                                            <small>{[second.color, second.size].filter(Boolean).join(" · ")}</small>
-                                                        </div>
+                                                        {entry.items.map((item, index) => <React.Fragment key={item.id}>
+                                                            {index > 0 && <span className="combo-cart-plus" aria-hidden="true">+</span>}
+                                                            <div className="combo-cart-product">
+                                                                <img src={getImageUrl(item.image || item.product_image)} alt="" />
+                                                                <strong>{item.name || item.product_name}</strong>
+                                                                <small>{[item.color, item.size].filter(Boolean).join(" · ")}</small>
+                                                            </div>
+                                                        </React.Fragment>)}
                                                     </div>
                                                     <div className="product-details combo-cart-offer-details">
                                                         <p className="cart-combo-label">COMBO OFFER</p>

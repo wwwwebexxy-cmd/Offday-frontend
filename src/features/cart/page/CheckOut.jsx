@@ -398,21 +398,17 @@ const Checkout = () => {
 
                                 cartDisplayItems.map((entry) => {
                                     if (entry.type === "combo") {
-                                        const [first, second] = entry.items;
                                         return (
                                             <div key={entry.id} className="offday-summary-item offday-summary-combo-item">
                                                 <div className="offday-summary-combo-pair">
-                                                    <div className="offday-summary-combo-product">
-                                                        <img src={getImageUrl(first.product_image || first.image)} alt="" />
-                                                        <strong>{first.product_name || first.name}</strong>
-                                                        <small>{[first.color, first.size].filter(Boolean).join(" · ")}</small>
-                                                    </div>
-                                                    <span className="offday-summary-combo-plus" aria-hidden="true">+</span>
-                                                    <div className="offday-summary-combo-product">
-                                                        <img src={getImageUrl(second.product_image || second.image)} alt="" />
-                                                        <strong>{second.product_name || second.name}</strong>
-                                                        <small>{[second.color, second.size].filter(Boolean).join(" · ")}</small>
-                                                    </div>
+                                                    {entry.items.map((item, index) => <div className="offday-summary-combo-entry" key={item.id}>
+                                                        {index > 0 && <span className="offday-summary-combo-plus" aria-hidden="true">+</span>}
+                                                        <div className="offday-summary-combo-product">
+                                                            <img src={getImageUrl(item.product_image || item.image)} alt="" />
+                                                            <strong>{item.product_name || item.name}</strong>
+                                                            <small>{[item.color, item.size].filter(Boolean).join(" · ")}</small>
+                                                        </div>
+                                                    </div>)}
                                                 </div>
                                                 <div className="offday-summary-details">
                                                     <p className="cart-combo-label">COMBO OFFER</p>

@@ -339,3 +339,5 @@
         gap: 10px;
     }
 }
+.offer-extra-product { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--offday-divider, #d6d4ca); border-radius: 6px; font-size: 12px; }
+.offer-extra-product button { border: 0; background: none; color: var(--offday-black, #111); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

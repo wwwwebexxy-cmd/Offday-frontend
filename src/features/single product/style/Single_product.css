@@ -1016,6 +1016,8 @@
 .single-product-combo-prices { display: grid; gap: 4px; font-size: 12px; }
 .single-product-combo-prices span { color: var(--offday-muted, #686860); }
 .single-product-combo-prices strong { margin-top: 3px; font-size: 17px; }
+.single-product-combo-partner { display: grid; gap: 7px; padding-top: 8px; border-top: 1px solid var(--offday-divider, #D6D4CA); }
+.single-product-combo-images { display: flex; flex-wrap: wrap; gap: 8px; max-width: 180px; }
 .single-product-combo-copy small { color: var(--offday-muted, #686860); font-size: 11px; line-height: 1.45; }
 .single-product-combo-offer.is-selected { box-shadow: inset 0 0 0 1px var(--offday-black, #111111); }
 .single-product-combo-option { display: grid; gap: 5px; max-width: 320px; color: var(--offday-muted, #686860); font-size: 11px; }

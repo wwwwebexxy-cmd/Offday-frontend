@@ -108,6 +108,10 @@ function OffdayProductCard({ product }) {
         }
 
         if (comboOffer && comboPartner) {
+            if ((comboOffer.combo_products || []).length > 2) {
+                navigate(productPath);
+                return;
+            }
             if (!availableComboVariants.length) {
                 showToast.error("The other product in this combo is currently out of stock.");
                 return;
@@ -224,7 +228,7 @@ function OffdayProductCard({ product }) {
                     onClick={quickAdd}
                     disabled={!inStock}
                 >
-                    {inStock ? comboOffer ? "QUICK ADD COMBO +" : "QUICK ADD +" : "OUT OF STOCK"}
+                    {inStock ? comboOffer ? (comboOffer.combo_products || []).length > 2 ? "VIEW COMBO +" : "QUICK ADD COMBO +" : "QUICK ADD +" : "OUT OF STOCK"}
                 </button>
             </div>
             <div className="offday-product-copy">

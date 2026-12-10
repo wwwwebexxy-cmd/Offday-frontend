@@ -37,7 +37,7 @@ import {
 import ProductCouponInput from "../../coupon/components/ProductCouponInput";
 import { hasAuthSession } from "../../auth/authUtils";
 import DirhamAmount from "../../../components/DirhamAmount";
-import { comboPairPrices, comboSelectionPrice } from "../../offers/utils/comboPrices";
+import { comboBundlePrices, comboSelectionPrice } from "../../offers/utils/comboPrices";
 import { getProductDetailsPath, getProductSelectionPath, slugifyProductName } from "../../../utils/productUrl";
 
 function getDescriptionText(value) {
@@ -118,8 +118,8 @@ function comboUnitTypeLabel(unit) {
         || "Choose option";
 }
 
-function resolveComboSelection(offer, savedSelection) {
-    const variants = offer?.other_product?.variants || [];
+function resolveComboSelection(product, savedSelection) {
+    const variants = product?.variants || [];
     const variant = variants.find((item) => String(item.id) === String(savedSelection?.variantId) && isAvailableComboVariant(item))
         || variants.find(isAvailableComboVariant)
         || null;
@@ -652,10 +652,11 @@ function Single_product() {
     const productHeading = getProductHeading(data.name, selectedStorageLabel, selectedColor?.name);
     const comboOffers = Array.isArray(data?.combo_offers) ? data.combo_offers : [];
     const selectedComboOffer = comboOffers.find((offer) => String(offer.id) === String(selectedComboOfferId)) || comboOffers[0] || null;
-    const selectedComboPartner = resolveComboSelection(
-        selectedComboOffer,
-        comboSelections[selectedComboOffer?.id],
-    );
+    const selectedComboPartners = (selectedComboOffer?.other_products || (selectedComboOffer?.other_product ? [selectedComboOffer.other_product] : []))
+        .map((product) => ({
+            product,
+            ...resolveComboSelection(product, comboSelections[`${selectedComboOffer.id}:${product.id}`]),
+        }));
 
     const syncProductSelectionUrl = (variant, sizeOption) => {
         if (!data?.id || !variant?.id) return;
@@ -765,50 +766,37 @@ function Single_product() {
             : selectedSizeVariant;
 
         const comboOffer = selectedComboOffer;
-        const partnerVariant = selectedComboPartner?.variant;
-        const partnerUnit = selectedComboPartner?.unit;
-        if (comboOffer && (!partnerVariant || (partnerVariant.price_type === 'multiple' && !partnerUnit))) {
-            showToast.warning("Choose an available option for the other combo product.");
+        if (comboOffer && (!selectedComboPartners.length || selectedComboPartners.some(({ variant, unit }) => !variant || (variant.price_type === 'multiple' && !unit)))) {
+            showToast.warning("Choose an available option for every combo product.");
             return;
         }
-        const partnerPayload = comboOffer ? {
-            variant: partnerVariant.id,
-            variant_size: partnerVariant.price_type === 'multiple' ? partnerUnit?.id : null,
-            quantity: 1,
-        } : null;
-        const partnerImage = partnerVariant?.images?.find((image) => image.is_primary)?.image
-            || partnerVariant?.images?.[0]?.image
-            || comboOffer?.other_product?.image;
-        const partnerPrice = Number(partnerUnit?.discounted_price ?? partnerUnit?.price
-            ?? partnerVariant?.discounted_price ?? partnerVariant?.price ?? 0);
-        const partnerSnapshot = comboOffer ? {
-            product: comboOffer.other_product,
-            productId: comboOffer.other_product?.id,
-            variant: partnerVariant,
-            unit: partnerUnit,
-            name: comboOffer.other_product?.name,
-            image: partnerImage,
-            color: partnerVariant?.color?.name,
-            size: partnerUnit?.unit?.name || partnerUnit?.size?.name,
-            unitType: comboUnitTypeLabel(partnerUnit),
-            currentPrice: partnerPrice,
-            originalPrice: Number(partnerUnit?.price ?? partnerVariant?.price ?? partnerPrice),
-            stock: partnerVariant?.price_type === 'multiple' ? partnerUnit?.stock : partnerVariant?.stock,
-            shippingFee: comboOffer.other_product?.shipping_fee,
-        } : null;
+        const comboItems = selectedComboPartners.map(({ product, variant, unit }) => {
+            const image = variant?.images?.find((item) => item.is_primary)?.image || variant?.images?.[0]?.image || product.image;
+            const price = comboSelectionPrice(variant, unit);
+            return {
+                payload: { variant: variant.id, variant_size: variant.price_type === 'multiple' ? unit?.id : null, quantity: 1 },
+                snapshot: {
+                    product, productId: product.id, variant, unit, name: product.name, image,
+                    color: variant.color?.name, size: unit?.unit?.name || unit?.size?.name,
+                    unitType: comboUnitTypeLabel(unit), currentPrice: price?.current,
+                    originalPrice: price?.original,
+                    stock: variant.price_type === 'multiple' ? unit?.stock : variant.stock,
+                    shippingFee: product.shipping_fee,
+                },
+            };
+        });
 
         try {
             setIsAddingToCart(true);
             const response = await addToCart_Post(cartPayload, {
                 ...(comboOffer ? {
                     comboOffer,
-                    comboProductIds: [data.id, comboOffer.other_product?.id],
+                    comboProductIds: [data.id, ...selectedComboPartners.map(({ product }) => product.id)],
                     comboPayload: {
                         combo_offer_id: comboOffer.id,
-                        combo_variant: partnerPayload.variant,
-                        combo_variant_size: partnerPayload.variant_size,
+                        combo_items: comboItems.map(({ payload }) => payload),
                     },
-                    comboItems: [{ payload: partnerPayload, snapshot: partnerSnapshot }],
+                    comboItems,
                 } : {}),
                 product: data,
                 productId: data.id,
@@ -826,7 +814,7 @@ function Single_product() {
             });
             await refetchCart();
             showToast.success(
-                comboOffer ? "Both combo products added to your bag" : "Product added to cart"
+                comboOffer ? "Complete combo bundle added to your bag" : "Product added to cart"
             );
             const choices = relatedProductsFromResponse(response);
             if (choices.length) {
@@ -1177,69 +1165,72 @@ function Single_product() {
                     </div>
 
                     {(data?.combo_offers || []).map((comboOffer) => {
-                        const partner = resolveComboSelection(comboOffer, comboSelections[comboOffer.id]);
+                        const partners = (comboOffer.other_products || (comboOffer.other_product ? [comboOffer.other_product] : []))
+                            .map((product) => ({ product, ...resolveComboSelection(product, comboSelections[`${comboOffer.id}:${product.id}`]) }));
                         const isSelected = String(selectedComboOffer?.id) === String(comboOffer.id);
                         const firstPrice = comboSelectionPrice(selectedVariant, selectedSizeVariant);
-                        const secondPrice = comboSelectionPrice(partner.variant, partner.unit);
-                        const pairPrices = comboPairPrices(comboOffer, firstPrice, secondPrice);
-                        const partnerImage = partner.variant?.images?.find((image) => image.is_primary)?.image
-                            || partner.variant?.images?.[0]?.image
-                            || comboOffer.other_product?.image;
+                        const partnerPrices = partners.map(({ variant, unit }) => comboSelectionPrice(variant, unit));
+                        const bundlePrices = comboBundlePrices(comboOffer, [firstPrice, ...partnerPrices]);
                         return (
                             <section className={`single-product-combo-offer${isSelected ? " is-selected" : ""}`} key={comboOffer.id} aria-label="Combo offer">
                                 <div className="single-product-combo-copy">
                                     <label className="single-product-combo-eyebrow"><input type="radio" name="selected-combo-offer" checked={isSelected} onChange={() => setSelectedComboOfferId(comboOffer.id)} /> COMBO OFFER</label>
-                                    <h3>{data?.name} + {comboOffer.other_product?.name}</h3>
+                                    <h3>{[data?.name, ...partners.map(({ product }) => product.name)].join(" + ")}</h3>
                                     {comboOffer.description && <p>{comboOffer.description}</p>}
-                                    {pairPrices && <div className="single-product-combo-prices">
+                                    {bundlePrices && <div className="single-product-combo-prices">
                                         <span>{data?.name}: <DirhamAmount value={firstPrice.current} /> {firstPrice.original > firstPrice.current && <del><DirhamAmount value={firstPrice.original} /></del>}</span>
-                                        <span>{comboOffer.other_product?.name}: <DirhamAmount value={secondPrice.current} /> {secondPrice.original > secondPrice.current && <del><DirhamAmount value={secondPrice.original} /></del>}</span>
-                                        <span>Regular pair: <del><DirhamAmount value={pairPrices.oldTotal} /></del></span>
-                                        <strong>Combo offer: <DirhamAmount value={pairPrices.offerTotal} /></strong>
+                                        {partners.map(({ product }, index) => <span key={product.id}>{product.name}: <DirhamAmount value={partnerPrices[index].current} /> {partnerPrices[index].original > partnerPrices[index].current && <del><DirhamAmount value={partnerPrices[index].original} /></del>}</span>)}
+                                        <span>Regular bundle: <del><DirhamAmount value={bundlePrices.oldTotal} /></del></span>
+                                        <strong>Combo offer: <DirhamAmount value={bundlePrices.offerTotal} /></strong>
                                     </div>}
-                                    {partner.variants.length > 1 && (
+                                    {partners.map(({ product, variants, variant, units, unit }) => <div className="single-product-combo-partner" key={product.id}>
+                                    {variants.length > 1 && (
                                         <label className="single-product-combo-option">
-                                            <span>Choose {comboOffer.other_product?.name} option</span>
+                                            <span>Choose {product.name} option</span>
                                             <select
-                                                value={partner.variant?.id || ""}
+                                                value={variant?.id || ""}
                                                 onChange={(event) => {
-                                                    const nextVariant = partner.variants.find((variant) => String(variant.id) === event.target.value);
+                                                    const nextVariant = variants.find((item) => String(item.id) === event.target.value);
                                                     const nextUnit = comboUnitOptions(nextVariant)[0];
                                                     setComboSelections((current) => ({
                                                         ...current,
-                                                        [comboOffer.id]: { variantId: nextVariant?.id, unitId: nextUnit?.id },
+                                                        [`${comboOffer.id}:${product.id}`]: { variantId: nextVariant?.id, unitId: nextUnit?.id },
                                                     }));
                                                     if (!isSelected) setSelectedComboOfferId(comboOffer.id);
                                                 }}
                                             >
-                                                {partner.variants.filter(isAvailableComboVariant).map((variant, index) => (
-                                                    <option key={variant.id} value={variant.id}>{comboVariantLabel(variant, index)}</option>
+                                                {variants.filter(isAvailableComboVariant).map((option, index) => (
+                                                    <option key={option.id} value={option.id}>{comboVariantLabel(option, index)}</option>
                                                 ))}
                                             </select>
                                         </label>
                                     )}
-                                    {partner.variant?.price_type === "multiple" && partner.units.length > 0 && (
+                                    {variant?.price_type === "multiple" && units.length > 0 && (
                                         <label className="single-product-combo-option">
-                                            <span>{comboUnitTypeLabel(partner.units[0])}</span>
+                                            <span>{comboUnitTypeLabel(units[0])}</span>
                                             <select
-                                                value={partner.unit?.id || ""}
+                                                value={unit?.id || ""}
                                                 onChange={(event) => {
                                                     setComboSelections((current) => ({
                                                         ...current,
-                                                        [comboOffer.id]: { variantId: partner.variant?.id, unitId: event.target.value },
+                                                        [`${comboOffer.id}:${product.id}`]: { variantId: variant?.id, unitId: event.target.value },
                                                     }));
                                                     if (!isSelected) setSelectedComboOfferId(comboOffer.id);
                                                 }}
                                             >
-                                                {partner.units.map((unit) => (
-                                                    <option key={unit.id} value={unit.id}>{unit.unit?.name || unit.size?.name || "Option"}</option>
+                                                {units.map((option) => (
+                                                    <option key={option.id} value={option.id}>{option.unit?.name || option.size?.name || "Option"}</option>
                                                 ))}
                                             </select>
                                         </label>
                                     )}
-                                    {comboOffer.other_product?.id && <NavLink to={getProductDetailsPath(comboOffer.other_product)} className="single-product-combo-link">View {comboOffer.other_product.name}</NavLink>}
+                                    <NavLink to={getProductDetailsPath(product)} className="single-product-combo-link">View {product.name}</NavLink>
+                                    </div>)}
                                 </div>
-                                {partnerImage && <img className="single-product-combo-image" src={getImageUrl(partnerImage)} alt={comboOffer.other_product?.name || "Combo product"} />}
+                                <div className="single-product-combo-images">{partners.map(({ product, variant }) => {
+                                    const image = variant?.images?.find((item) => item.is_primary)?.image || variant?.images?.[0]?.image || product.image;
+                                    return image ? <img key={product.id} className="single-product-combo-image" src={getImageUrl(image)} alt={product.name} /> : null;
+                                })}</div>
                             </section>
                         );
                     })}
@@ -1321,7 +1312,7 @@ function Single_product() {
                     </div>
 
                     <div className="sigle_product_cart-buy">
-                        <button className="add-to-cart-amazon-btn" onClick={addTocart} disabled={isApplyingCoupon || isAddingToCart || Boolean(selectedComboOffer && (!selectedComboPartner?.variant || (selectedComboPartner.variant.price_type === "multiple" && !selectedComboPartner.unit)))}>{isAddingToCart ? "ADDING..." : selectedComboOffer ? "ADD COMBO TO BAG" : "ADD TO CART"}</button>
+                        <button className="add-to-cart-amazon-btn" onClick={addTocart} disabled={isApplyingCoupon || isAddingToCart || Boolean(selectedComboOffer && (!selectedComboPartners.length || selectedComboPartners.some(({ variant, unit }) => !variant || (variant.price_type === "multiple" && !unit))))}>{isAddingToCart ? "ADDING..." : selectedComboOffer ? "ADD COMBO TO BAG" : "ADD TO CART"}</button>
                     </div>
 
                     <div className="sold-by">
