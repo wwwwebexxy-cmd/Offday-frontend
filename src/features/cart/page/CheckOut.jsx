@@ -13,6 +13,7 @@ import {
     CHECKOUT_WHATSAPP_NUMBER,
 } from "../checkoutOptions";
 import { getComboCartDisplayItems } from "../utils/comboCartPresentation";
+import MinimumSpendOffers from "../components/MinimumSpendOffers";
 
 const Checkout = () => {
 
@@ -29,8 +30,7 @@ const Checkout = () => {
         total: 0,
         discount: 0,
         comboDiscount: 0,
-        minimumSpendDiscount: 0,
-        minimumSpendOffer: null,
+        minimumSpendOffers: [],
     });
 
     const [loading, setLoading] = useState(true);
@@ -79,8 +79,9 @@ const Checkout = () => {
                 total: Number(currentCart.total || 0),
                 discount: Number(currentCart.discount || 0),
                 comboDiscount: Number(currentCart.combo_discount || 0),
-                minimumSpendDiscount: Number(currentCart.minimum_spend_discount ?? currentCart.minimum_spend_offer?.discount_amount ?? 0),
-                minimumSpendOffer: currentCart.minimum_spend_offer || null,
+                minimumSpendOffers: Array.isArray(currentCart.minimum_spend_offers)
+                    ? currentCart.minimum_spend_offers
+                    : currentCart.minimum_spend_offer ? [currentCart.minimum_spend_offer] : [],
             });
 
             return currentCart;
@@ -468,13 +469,7 @@ const Checkout = () => {
 
                             {cartSummary.comboDiscount > 0 && <div className="offday-summary-row cart-combo-savings"><span>Combo offer savings included</span><span><DirhamAmount value={cartSummary.comboDiscount} /></span></div>}
 
-                            {cartSummary.minimumSpendOffer && <div className={`cart-minimum-spend-offer${cartSummary.minimumSpendOffer.qualified ? " is-unlocked" : ""}`} role="status">
-                                {cartSummary.minimumSpendOffer.qualified
-                                    ? <strong>{cartSummary.minimumSpendOffer.title} applied</strong>
-                                    : <span>Spend <DirhamAmount value={cartSummary.minimumSpendOffer.remaining_amount} /> more to unlock {cartSummary.minimumSpendOffer.discount_type === "FIXED" ? <><DirhamAmount value={cartSummary.minimumSpendOffer.discount_value} /> off</> : `${Number(cartSummary.minimumSpendOffer.discount_value)}% off`} on orders over <DirhamAmount value={cartSummary.minimumSpendOffer.minimum_spend} />.</span>}
-                            </div>}
-
-                            {cartSummary.minimumSpendDiscount > 0 && <div className="offday-summary-row cart-minimum-spend-discount"><span>{cartSummary.minimumSpendOffer?.title || "Minimum spend offer"}</span><span>-<DirhamAmount value={cartSummary.minimumSpendDiscount} /></span></div>}
+                            <MinimumSpendOffers offers={cartSummary.minimumSpendOffers} discountRowClass="offday-summary-row" />
 
                             {/* <div className="offday-summary-row">
 

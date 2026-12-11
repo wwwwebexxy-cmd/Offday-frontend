@@ -1,0 +1,43 @@
+.cart-spend-offers {
+    min-width: 0;
+    margin: 14px 0;
+}
+
+.cart-spend-offers h3 {
+    margin: 0 0 8px;
+    color: var(--offday-black, #111111);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.cart-spend-offer-entry + .cart-spend-offer-entry {
+    margin-top: 12px;
+}
+
+.cart-spend-offer-entry .cart-minimum-spend-offer {
+    margin: 0 0 8px;
+}
+
+.cart-spend-offer-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+.cart-spend-offer-heading span {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.cart-spend-offer-entry p {
+    margin: 5px 0;
+}
+
+.cart-spend-offer-entry small {
+    display: block;
+    line-height: 1.4;
+}
