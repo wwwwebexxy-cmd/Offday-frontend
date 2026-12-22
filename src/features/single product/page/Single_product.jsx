@@ -1238,30 +1238,6 @@ function Single_product() {
 
                     <ProductCouponInput value={couponCode} onChange={handleCouponCodeChange} onApply={handleApplyCoupon} applying={isApplyingCoupon} locked={isCouponLocked} error={couponError} />
 
-                    {(descriptionText || keyFeatures.length > 0) && (
-                        <div className="product-content-details" aria-label="Product details">
-                            {descriptionText && (
-                                <section className="product-content-section" aria-labelledby="product-description-heading">
-                                    <h2 id="product-description-heading">Description</h2>
-                                    <ExpandableProductContent className="description">
-                                        {descriptionText}
-                                    </ExpandableProductContent>
-                                </section>
-                            )}
-
-                            {keyFeatures.length > 0 && (
-                                <section className="product-content-section key-features" aria-labelledby="product-features-heading">
-                                    <h2 id="product-features-heading">Key features</h2>
-                                    <ExpandableProductContent className="key-features-list-wrapper">
-                                        <ul className="key-features-list">
-                                            {keyFeatures.map((feature, idx) => <li key={`${feature}-${idx}`}>{feature}</li>)}
-                                        </ul>
-                                    </ExpandableProductContent>
-                                </section>
-                            )}
-                        </div>
-                    )}
-
                     {data?.promotional_banner_image && (
                         <div className="product-description-banner">
                             {data?.promotional_banner_link ? (
@@ -1338,6 +1314,30 @@ function Single_product() {
                 </div>
 
             </div>
+
+            {(descriptionText || keyFeatures.length > 0) && (
+                <div className="product-content-details" aria-label="Product details">
+                    {descriptionText && (
+                        <section className="product-content-section" aria-labelledby="product-description-heading">
+                            <h2 id="product-description-heading">Description</h2>
+                            <ExpandableProductContent className="description">
+                                {descriptionText}
+                            </ExpandableProductContent>
+                        </section>
+                    )}
+
+                    {keyFeatures.length > 0 && (
+                        <section className="product-content-section key-features" aria-labelledby="product-features-heading">
+                            <h2 id="product-features-heading">Key features</h2>
+                            <ExpandableProductContent className="key-features-list-wrapper">
+                                <ul className="key-features-list">
+                                    {keyFeatures.map((feature, idx) => <li key={`${feature}-${idx}`}>{feature}</li>)}
+                                </ul>
+                            </ExpandableProductContent>
+                        </section>
+                    )}
+                </div>
+            )}
 
             {/* PROMOTIONAL BANNER AT BOTTOM */}
             {data.promotional_banner_url && (

@@ -102,12 +102,6 @@
     white-space: normal;
 }
 
-.offday-product-copy p {
-    margin: 3px 0 0;
-    color: var(--offday-muted);
-    font-size: 10px;
-}
-
 .offday-quick-add {
     position: absolute;
     z-index: 2;

@@ -55,8 +55,7 @@ function OffdayProductCard({ product }) {
     const image = getProductImage(product, variant);
     const price = getProductPrice(product, variant, unit);
     const inStock = getProductStock(product, variant, unit);
-    const badge = product?.marketing_highlights?.[0]?.text || product?.key_features?.[0] || "";
-    const details = product?.description?.split(/[.\n]/)[0] || product?.subcategory?.name || "Everyday fit";
+    const badge = product?.marketing_highlights?.[0]?.text || "";
     const productPath = getProductDetailsPath(product);
     const comboOffer = useMemo(
         () => comboOffers.find((offer) => (offer.combo_products || []).some((item) => String(item.id) === String(product.id))),
@@ -237,7 +236,6 @@ function OffdayProductCard({ product }) {
                     <span className="offday-product-price">{price === null ? "Price on request" : `AED ${Math.round(Number(price))}`}</span>
                 </div>
                 <ProductMessageRail messages={product.product_messages} />
-                <p>{details}</p>
             </div>
         </article>
         {comboQuickAddOpen && comboOffer && comboPartner && (

@@ -356,9 +356,10 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
-    width: 100%;
+    width: 95%;
+    max-width: 1200px;
     min-width: 0;
-    margin: 10px 0 20px;
+    margin: 32px auto 20px;
 }
 
 .product-content-section {

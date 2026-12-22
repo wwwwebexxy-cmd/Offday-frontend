@@ -15,7 +15,6 @@
 .related-product-image { width: 122px; height: 122px; align-self: center; object-fit: contain; border-radius: 7px; background: #f8fafb; }
 .related-product-info { min-width: 0; padding-right: 118px; }
 .related-product-info h3 { margin: 0; color: #172a30; font-size: 16px; line-height: 1.35; }
-.related-product-description { display: -webkit-box; margin: 7px 0 0; overflow: hidden; color: #526168; font-size: 13px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .related-product-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 10px 0 0; color: #536269; font-size: 13px; }
 .related-product-price strong { color: #111; font-size: 17px; }
 .related-product-price s { color: #6d7476; }

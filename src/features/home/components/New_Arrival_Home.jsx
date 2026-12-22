@@ -205,7 +205,7 @@ function New_Arrival_Home({
                                     <div className="product-details">
                                         <span className="product-tag">{item.category?.name || item.brand?.name || "EXCLUSIVE"}</span>
                                         <h3 className="newHome-product-title" title={item.name || "Product"}>
-                                            {item.name || item.description || "Product"}
+                                            {item.name || "Product"}
                                         </h3>
                                         <ProductMessageRail messages={item.product_messages} />
                                         <div className="product-meta">
