@@ -105,14 +105,14 @@ function OffdayHeader() {
             {menuOpen && (
                 <nav className="offday-mobile-menu" aria-label="Main menu">
                     <NavLink to="/" end>
-                        <span>Home</span><span aria-hidden="true">↗</span>
+                        Home
                     </NavLink>
                     {collections.map((collection) => (
                         <NavLink key={collection.id ?? collectionSlug(collection.name)} to={`/collections/${collectionSlug(collection.name)}`}>
-                            <span>{collection.name}</span><span aria-hidden="true">↗</span>
+                            {collection.name}
                         </NavLink>
                     ))}
-                    {comboOffers.length > 0 && <NavLink to="/offers/combo"><span>Combo offers</span><span aria-hidden="true">↗</span></NavLink>}
+                    {comboOffers.length > 0 && <NavLink to="/offers/combo">Combo offers</NavLink>}
                     <Link to="/shop">Shop all</Link>
                     <Link to="/about">Our story</Link>
                     <Link to="/help/contact">Contact</Link>

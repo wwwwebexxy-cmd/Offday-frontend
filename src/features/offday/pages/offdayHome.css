@@ -248,8 +248,7 @@
 }
 
 .offday-collection-kicker,
-.offday-collection-title,
-.offday-collection-arrow {
+.offday-collection-title {
     position: relative;
     z-index: 1;
 }
@@ -270,18 +269,6 @@
     letter-spacing: -0.04em;
     line-height: 1.06;
     text-transform: uppercase;
-}
-
-.offday-collection-arrow {
-    position: absolute;
-    right: 20px;
-    bottom: 24px;
-    display: grid;
-    width: 31px;
-    height: 31px;
-    place-items: center;
-    border: 1px solid rgb(255 255 255 / 60%);
-    border-radius: 50%;
 }
 
 .offday-drops-section {
@@ -665,13 +652,6 @@
     .offday-collection-title {
         max-width: 135px;
         font-size: 19px;
-    }
-
-    .offday-collection-arrow {
-        right: 12px;
-        bottom: 15px;
-        width: 27px;
-        height: 27px;
     }
 
     .offday-product-grid {

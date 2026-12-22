@@ -161,7 +161,7 @@ function OffdayHome() {
             <section className="offday-section offday-collections-section" aria-labelledby="offday-collections-title">
                 <div className="offday-section-heading">
                     <div><p className="offday-eyebrow">Find your offday</p><h2 id="offday-collections-title">Shop the collections</h2></div>
-                    <Link className="offday-text-link" to="/shop">View all <span aria-hidden="true">↗</span></Link>
+                    <Link className="offday-text-link" to="/shop">View all</Link>
                 </div>
                 <div className="offday-collection-grid">
                     {collections.slice(0, 4).map((collection) => {
@@ -172,7 +172,6 @@ function OffdayHome() {
                                 {image && <img src={image} alt="" loading="lazy" decoding="async" />}
                                 <span className="offday-collection-kicker">OFFDAY</span>
                                 <span className="offday-collection-title">{collection.name.replace(/^OFFDAY\s*/i, "")}</span>
-                                <span className="offday-collection-arrow" aria-hidden="true">↗</span>
                             </Link>
                         );
                     })}
