@@ -1,3 +1,4 @@
+import { FiArrowRight } from "react-icons/fi";
 import React, { useState, useEffect } from 'react';
 import '../styles/HeroSlider.css';
 import { NavLink } from 'react-router-dom'
@@ -81,7 +82,7 @@ export default function HeroSlider() {
                     <div className="hero-cta">
                         <span className="cta-text">Buy the Latest Trend</span>
                         <div className="cta-circle-arrow">
-                            <span className="arrow">→</span>
+                            <span className="arrow" aria-hidden="true"><FiArrowRight /></span>
                         </div>
                     </div>
                 </NavLink>

@@ -1,3 +1,4 @@
+import { FiArrowLeft } from "react-icons/fi";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import client from "../../../lib/ApiClient";
@@ -113,7 +114,7 @@ const OrderDetails = () => {
                     onClick={() => navigate(-1)}
                 >
 
-                    ← Back
+                    <FiArrowLeft aria-hidden="true" /> Back
 
                 </button>
 

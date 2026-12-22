@@ -1,3 +1,4 @@
+import { FiArrowUpRight } from "react-icons/fi";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import DirhamAmount from "../../../components/DirhamAmount";
@@ -95,7 +96,7 @@ function ComboOfferBannerCarousel({ offers = [], getOfferHref = () => "/offers/c
                                     ? Number(offer.discount_percentage) + "% off the bundle"
                                     : <>Both for <DirhamAmount value={offer.combo_price} /></>}
                             </span>
-                            <b>Shop the combo <span aria-hidden="true">↗</span></b>
+                            <b>Shop the combo <span aria-hidden="true"><FiArrowUpRight /></span></b>
                         </span>
                     </Link>
                 ))}

@@ -1,3 +1,4 @@
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import React, { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import "../style/Single_product.css";
@@ -1387,13 +1388,13 @@ function Single_product() {
                     <div className="image-popup-stage">
                     
                     {displayImages.length > 1 && (
-                        <button type="button" className="image-popup-arrow image-popup-arrow-left" onClick={() => setModalImageIndex((prev) => (prev > 0 ? prev - 1 : displayImages.length - 1))} aria-label="Previous image">&#10094;</button>
+                        <button type="button" className="image-popup-arrow image-popup-arrow-left" onClick={() => setModalImageIndex((prev) => (prev > 0 ? prev - 1 : displayImages.length - 1))} aria-label="Previous image"><FiChevronLeft aria-hidden="true" /></button>
                     )}
 
                     <img src={getImageUrl(displayImages[modalImageIndex]?.image)} alt="Product preview" />
 
                     {displayImages.length > 1 && (
-                        <button type="button" className="image-popup-arrow image-popup-arrow-right" onClick={() => setModalImageIndex((prev) => (prev < displayImages.length - 1 ? prev + 1 : 0))} aria-label="Next image">&#10095;</button>
+                        <button type="button" className="image-popup-arrow image-popup-arrow-right" onClick={() => setModalImageIndex((prev) => (prev < displayImages.length - 1 ? prev + 1 : 0))} aria-label="Next image"><FiChevronRight aria-hidden="true" /></button>
                     )}
                     </div>
                 </div>

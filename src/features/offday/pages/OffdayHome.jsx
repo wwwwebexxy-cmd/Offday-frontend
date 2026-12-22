@@ -1,3 +1,4 @@
+import { FiArrowUpRight } from "react-icons/fi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Homepage_Query from "../../home/queries/Homepage_Query";
@@ -181,7 +182,7 @@ function OffdayHome() {
             <section className="offday-section offday-drops-section" aria-labelledby="offday-drops-title">
                 <div className="offday-section-heading">
                     <div><p className="offday-eyebrow">Just landed</p><h2 id="offday-drops-title">OFFDAY DROPS</h2></div>
-                    <Link className="offday-text-link" to="/collections/offday-drops">Shop all drops <span aria-hidden="true">↗</span></Link>
+                    <Link className="offday-text-link" to="/collections/offday-drops">Shop all drops <span aria-hidden="true"><FiArrowUpRight /></span></Link>
                 </div>
                 {productsLoading ? (
                     <div className="offday-product-grid offday-home-products" aria-busy="true">{Array.from({ length: 4 }).map((_, index) => <div className="offday-product-skeleton" key={index} />)}</div>

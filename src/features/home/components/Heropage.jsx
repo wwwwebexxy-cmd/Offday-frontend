@@ -1,3 +1,4 @@
+import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import "../Heropage.css";
@@ -154,7 +155,7 @@ const Heropage = ({ heroBanners, promoBanners: providedPromoBanners, heroSideBan
       {PROMO_BANNERS_ENABLED && (promoLoading ? (
         <div className="top-promo-carousel promo-loading-skeleton skeleton" role="status" aria-label="Loading promotional banner" />
       ) : promoBanners.length > 0 && <div className="top-promo-carousel" style={{ aspectRatio: promoRatio }}>
-        <button className="promo-nav-btn left" onClick={prevPromo}>‹</button>
+        <button aria-label="Previous promotion" className="promo-nav-btn left" onClick={prevPromo}><FiChevronLeft aria-hidden="true" /></button>
         
         <div
           className="promo-slides"
@@ -189,7 +190,7 @@ const Heropage = ({ heroBanners, promoBanners: providedPromoBanners, heroSideBan
           ))}
         </div>
 
-        <button className="promo-nav-btn right" onClick={nextPromo}>›</button>
+        <button aria-label="Next promotion" className="promo-nav-btn right" onClick={nextPromo}><FiChevronRight aria-hidden="true" /></button>
       </div>)}
 
       <section
@@ -244,7 +245,7 @@ const Heropage = ({ heroBanners, promoBanners: providedPromoBanners, heroSideBan
 
                 {getHeroCopy(slide.button_text) && (
                   <Link to="/shop" className="shop-btn-premium">
-                    {getHeroCopy(slide.button_text)} <span className="arrow">→</span>
+                    {getHeroCopy(slide.button_text)} <span className="arrow" aria-hidden="true"><FiArrowRight /></span>
                   </Link>
                 )}
 
@@ -255,11 +256,11 @@ const Heropage = ({ heroBanners, promoBanners: providedPromoBanners, heroSideBan
           </div>
           
           {/* Navigation Arrows */}
-          <button className="carousel-nav-btn prev-btn" onClick={prevSlide}>
-            ‹
+          <button aria-label="Previous slide" className="carousel-nav-btn prev-btn" onClick={prevSlide}>
+            <FiChevronLeft aria-hidden="true" />
           </button>
-          <button className="carousel-nav-btn next-btn" onClick={nextSlide}>
-            ›
+          <button aria-label="Next slide" className="carousel-nav-btn next-btn" onClick={nextSlide}>
+            <FiChevronRight aria-hidden="true" />
           </button>
 
           <div className="hero-dots">
@@ -323,7 +324,7 @@ const Heropage = ({ heroBanners, promoBanners: providedPromoBanners, heroSideBan
                 onClick={prevSideBanner}
                 aria-label="Previous side banner"
               >
-                ‹
+                <FiChevronLeft aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -331,7 +332,7 @@ const Heropage = ({ heroBanners, promoBanners: providedPromoBanners, heroSideBan
                 onClick={nextSideBanner}
                 aria-label="Next side banner"
               >
-                ›
+                <FiChevronRight aria-hidden="true" />
               </button>
             </>
           )}

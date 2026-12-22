@@ -1,3 +1,4 @@
+import { FiArrowRight } from "react-icons/fi";
 import { useState } from "react";
 import "./../Contact.css"
 import { getAuthValue } from "../features/auth/authUtils";
@@ -242,7 +243,7 @@ Thank you.`;
                         type="submit"
                     >
 
-                        Send via WhatsApp →
+                        Send via WhatsApp <FiArrowRight aria-hidden="true" />
 
                     </button>
 

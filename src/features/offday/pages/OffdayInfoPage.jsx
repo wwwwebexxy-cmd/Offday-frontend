@@ -1,3 +1,4 @@
+import { FiArrowUpRight } from "react-icons/fi";
 import { Link, useParams } from "react-router-dom";
 import "./offdayInfoPage.css";
 
@@ -70,7 +71,7 @@ function OffdayInfoPage({ page }) {
                 {currentPage === "contact" && contactEmail && <a className="offday-button offday-button-dark" href={`mailto:${contactEmail}`}>Email OFFDAY</a>}
                 {currentPage === "contact" && whatsappNumber && <a className="offday-button offday-button-dark" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer">Message OFFDAY</a>}
                 {content.questions && <div className="offday-faq-list">{content.questions.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>}
-                {currentPage === "contact" && <Link className="offday-text-link" to="/shop">Browse collections <span aria-hidden="true">↗</span></Link>}
+                {currentPage === "contact" && <Link className="offday-text-link" to="/shop">Browse collections <span aria-hidden="true"><FiArrowUpRight /></span></Link>}
             </section>
         </main>
     );

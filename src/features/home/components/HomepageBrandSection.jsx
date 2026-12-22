@@ -1,3 +1,4 @@
+import { FiArrowRight } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { getImageUrl } from "../../../utils/imageUrl";
 import defaultImage from "../../../assets/image-not-available-optimized.webp";
@@ -42,7 +43,7 @@ function HomepageBrandSection({ brands }) {
                             <span>BRAND SPOTLIGHT</span>
                             <h3>{brandName}</h3>
                             <p>Discover the collection and find your perfect pick.</p>
-                            <span className="brand-showcase-cta">Shop collection <b aria-hidden="true">→</b></span>
+                            <span className="brand-showcase-cta">Shop collection <b aria-hidden="true"><FiArrowRight /></b></span>
                         </div>
                     </button>
                     );

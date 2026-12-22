@@ -874,14 +874,6 @@
     transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
-.admin-app .admin-back-link::before {
-    content: "←";
-    color: var(--admin-button-brand-hover);
-    font-size: 18px;
-    font-weight: 500;
-    line-height: 1;
-}
-
 .admin-app .admin-back-link:hover,
 .admin-app .hero-back-link:hover {
     background: #EAF4ED;

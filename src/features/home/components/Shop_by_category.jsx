@@ -1,3 +1,4 @@
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useRef, useState, useEffect, useMemo } from "react";
 import ShopBy_categoryQuery from "../../shop_by_category/queries/ShopBy_categoryQuery";
 import "../styles/ShopBy-category.css";
@@ -329,10 +330,11 @@ function Shop_by_category({ categories: providedCategories }) {
 
                 {categoryArrow.left &&
                     <button
+                        aria-label="Previous categories"
                         className="slider-arrow left"
                         onClick={() => scrollCategory("left")}
                     >
-                        ‹
+                        <FiChevronLeft aria-hidden="true" />
                     </button>
                 }
 
@@ -364,8 +366,8 @@ function Shop_by_category({ categories: providedCategories }) {
                 </div>
 
                 {categoryArrow.right &&
-                    <button type="button" className="slider-arrow right" onClick={() => scrollCategory("right")}>
-                        ›
+                    <button type="button" aria-label="Next categories" className="slider-arrow right" onClick={() => scrollCategory("right")}>
+                        <FiChevronRight aria-hidden="true" />
                     </button>
                 }
 
@@ -394,8 +396,8 @@ function Shop_by_category({ categories: providedCategories }) {
                     <div className="slider-wrapper">
 
                         {subCategoryArrow.left &&
-                            <button type="button" className="slider-arrow left" onClick={() => scrollSubCategory("left")}>
-                                ‹
+                            <button type="button" aria-label="Previous subcategories" className="slider-arrow left" onClick={() => scrollSubCategory("left")}>
+                                <FiChevronLeft aria-hidden="true" />
                             </button>
                         }
 
@@ -434,10 +436,11 @@ function Shop_by_category({ categories: providedCategories }) {
 
                             <button
                                 type="button"
+                                aria-label="Next subcategories"
                                 className="slider-arrow right"
                                 onClick={() => scrollSubCategory("right")}
                             >
-                                ›
+                                <FiChevronRight aria-hidden="true" />
                             </button>
                         }
                     </div>

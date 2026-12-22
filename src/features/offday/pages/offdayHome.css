@@ -206,6 +206,8 @@
 }
 
 .offday-text-link span {
+    display: inline-flex;
+    vertical-align: middle;
     margin-left: 6px;
 }
 

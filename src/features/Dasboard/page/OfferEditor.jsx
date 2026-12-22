@@ -1,3 +1,4 @@
+import { FiArrowLeft } from "react-icons/fi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -357,7 +358,7 @@ export default function OfferEditor() {
 
     if (loading) return <div className="admin-page"><LoadingState label="Loading offer editor..." /></div>;
     return <div className="admin-page offer-editor-page">
-        <button type="button" className="admin-back-link" onClick={() => navigate("/admin-dashboard/offers")}>Back to Offers</button>
+        <button type="button" className="admin-back-link" onClick={() => navigate("/admin-dashboard/offers")}><FiArrowLeft aria-hidden="true" /> Back to Offers</button>
         <div className="admin-page-header"><div><p className="admin-eyebrow">OFFER MANAGEMENT</p><h2>{editing ? "Edit Offer" : "Create Offer"}</h2><p>Create a product discount, a combo bundle, or a minimum-spend cart offer.</p></div></div>
         <form className="admin-panel admin-form offer-editor-form" onSubmit={save}>
             <div className="admin-form-grid">
