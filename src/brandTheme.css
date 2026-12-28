@@ -258,13 +258,11 @@ a.nav_link.active,
     color: var(--brand-slate);
 }
 
-.hero-modern-btn,
-.whatsapp-btn {
+.hero-modern-btn {
     background: var(--brand-green-contrast);
 }
 
-.hero-modern-btn:hover,
-.whatsapp-btn:hover {
+.hero-modern-btn:hover {
     background: var(--brand-green-dark);
 }
 

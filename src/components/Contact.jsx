@@ -1,8 +1,7 @@
-import { FiArrowRight } from "react-icons/fi";
 import { useState } from "react";
 import "./../Contact.css"
 import { getAuthValue } from "../features/auth/authUtils";
-import { WHATSAPP_NUMBER } from "../config/contact";
+import { CONTACT_EMAIL } from "../config/contact";
 
 const ContactUs = () => {
     const [formData, setFormData] = useState(() => ({
@@ -20,7 +19,7 @@ const ContactUs = () => {
         });
     };
 
-    const sendWhatsApp = (e) => {
+    const sendEmail = (e) => {
         e.preventDefault();
 
         const { name, email, phone, subject, message } = formData;
@@ -30,32 +29,13 @@ const ContactUs = () => {
             return;
         }
 
-        if (!WHATSAPP_NUMBER) {
-            alert("WhatsApp contact is not configured yet.");
+        if (!CONTACT_EMAIL) {
+            alert("Email support details are not available yet.");
             return;
         }
 
-        const text = `Hello Team,
-
-Name: ${name}
-
-Email: ${email}
-
-Phone: ${phone}
-
-Subject: ${subject}
-
-Message:
-${message}
-
-Thank you.`;
-
-        const messageWindow = window.open(
-            `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`,
-            "_blank",
-            "noopener,noreferrer"
-        );
-        if (messageWindow) messageWindow.opener = null;
+        const body = `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\n${message}`;
+        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
 
     return (
@@ -74,7 +54,7 @@ Thank you.`;
                 <p>
                     Message our team about orders, sizing and our
                     collections. Fill out the form below to reach us
-                    directly on WhatsApp.
+                    by email.
                 </p>
 
             </div>
@@ -116,7 +96,7 @@ Thank you.`;
                         <h4>Product details</h4>
 
                         <p>
-                            Send us a WhatsApp message and our team will help with fit, availability or your order.
+                            Email us and our team will help with fit, availability or your order.
                         </p>
 
                     </div>
@@ -127,7 +107,7 @@ Thank you.`;
 
                 <form
                     className="contact-form"
-                    onSubmit={sendWhatsApp}
+                    onSubmit={sendEmail}
                 >
 
                     <div className="input-group">
@@ -239,11 +219,11 @@ Thank you.`;
                     </div>
 
                     <button
-                        className="whatsapp-btn"
+                        className="contact-submit-btn"
                         type="submit"
                     >
 
-                        Send via WhatsApp <FiArrowRight aria-hidden="true" />
+                        Send email
 
                     </button>
 

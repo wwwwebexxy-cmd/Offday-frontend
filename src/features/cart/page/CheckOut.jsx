@@ -8,9 +8,8 @@ import { GetcartProduct, saveComboQuantity } from "../api/Cart_api";
 import { clearCouponApplication, isInactiveCouponError } from "../../coupon/couponState";
 import DirhamAmount from "../../../components/DirhamAmount";
 import {
-    buildWhatsAppCheckoutUrl,
+    CHECKOUT_PAYMENT_METHOD,
     CHECKOUT_PAYMENT_OPTIONS,
-    CHECKOUT_WHATSAPP_NUMBER,
 } from "../checkoutOptions";
 import { getComboCartDisplayItems } from "../utils/comboCartPresentation";
 import MinimumSpendOffers from "../components/MinimumSpendOffers";
@@ -158,14 +157,12 @@ const Checkout = () => {
                 return;
             }
 
-            const selectedAddressDetails = addresses.find((address) => address.id === selectedAddress);
-            const whatsappUrl = buildWhatsAppCheckoutUrl({
-                address: selectedAddressDetails,
-                items: latestCart.items || [],
-                total: latestCart.total || cartSummary.total,
-            });
-
-            window.location.assign(whatsappUrl);
+            const response = await client.post("place-order/", {
+                address: selectedAddress,
+                payment_method: CHECKOUT_PAYMENT_METHOD,
+            }, { timeout: ORDER_REQUEST_TIMEOUT });
+            showToast.success("Order placed. Payment is due on delivery.");
+            navigate("/myorders", { state: { placedOrderId: response.data?.order_id } });
 
         } catch (error) {
 
@@ -179,7 +176,7 @@ const Checkout = () => {
             } else {
                 setCheckoutError(
                     error.response?.data?.message
-                        || "WhatsApp ordering is not set up yet. Please check back soon."
+                        || "We could not place your order. Please try again."
                 );
             }
 
@@ -216,7 +213,7 @@ const Checkout = () => {
 
                 <p className="offday-checkout-subtitle">
 
-                    Add your delivery details, then continue directly to WhatsApp.
+                    Add your delivery details and pay when your order arrives.
 
                 </p>
 
@@ -336,7 +333,7 @@ const Checkout = () => {
 
                         <h2>
 
-                            Order Method
+                            Payment Method
 
                         </h2>
 
@@ -344,17 +341,9 @@ const Checkout = () => {
 
                             <div className="offday-payment-title">
 
-                            Choose how to place your order
+                            Choose how to pay
 
                             </div>
-
-                            <p>
-
-                                {CHECKOUT_WHATSAPP_NUMBER
-                                    ? "Your order will be confirmed through WhatsApp."
-                                    : "WhatsApp ordering will be available soon."}
-
-                            </p>
 
                             {CHECKOUT_PAYMENT_OPTIONS.map((option) => (
                                 <div className="offday-payment-option active" key={option.value}>
@@ -553,7 +542,7 @@ const Checkout = () => {
                         <button
                             className="offday-checkout-btn"
                             onClick={placeOrder}
-                            disabled={processing || Boolean(updatingComboId) || cartItems.length === 0 || !CHECKOUT_WHATSAPP_NUMBER}
+                            disabled={processing || Boolean(updatingComboId) || cartItems.length === 0}
                         >
 
                             {
@@ -566,7 +555,7 @@ const Checkout = () => {
 
                                     :
 
-                                    CHECKOUT_WHATSAPP_NUMBER ? "Continue via WhatsApp" : "Ordering unavailable"
+                                    "Place order"
 
                             }
 
@@ -574,9 +563,7 @@ const Checkout = () => {
 
                         <p className="offday-payment-note">
 
-                            CHECKOUT_WHATSAPP_NUMBER
-                                ? "Your name, phone, address, items, and total will open in WhatsApp."
-                                : "WhatsApp ordering will be available soon."
+                            Pay in cash when your order is delivered.
 
                         </p>
 

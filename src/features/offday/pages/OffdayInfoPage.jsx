@@ -13,7 +13,7 @@ const pages = {
         title: "We’re here to help.",
         eyebrow: "Contact OFFDAY",
         intro: "For product and order questions, get in touch with the OFFDAY Collections team.",
-        paragraphs: ["OFFDAY contact details are being prepared. Please add the approved customer service email or WhatsApp number before opening the store."],
+        paragraphs: ["For product and order questions, email OFFDAY Collections or send us a WhatsApp message."],
     },
     shipping: {
         title: "Shipping & delivery",
@@ -35,7 +35,7 @@ const pages = {
             ["Where do you deliver?", "The store is designed for UAE delivery. Delivery areas and timing need confirmation."],
             ["Is delivery complimentary?", "UAE delivery is complimentary on orders over AED 100."],
             ["How do I exchange or return an item?", "The approved returns and exchanges process is still being prepared."],
-            ["How do I contact OFFDAY?", "The customer service email or WhatsApp number has not been provided yet."],
+            ["How do I contact OFFDAY?", "Email or message the OFFDAY Collections support team on WhatsApp."],
         ],
     },
     privacy: {
@@ -58,6 +58,7 @@ function OffdayInfoPage({ page }) {
     const content = pages[currentPage] || pages.contact;
     const contactEmail = import.meta.env.VITE_OFFDAY_CONTACT_EMAIL;
     const whatsappNumber = String(import.meta.env.VITE_OFFDAY_WHATSAPP_NUMBER || "").replace(/\D/g, "");
+    const whatsappMessage = encodeURIComponent("Hello OFFDAY Collections, I have a question about a product or order.");
 
     return (
         <main className="offday-info-page">
@@ -69,7 +70,7 @@ function OffdayInfoPage({ page }) {
             <section className="offday-info-content">
                 {content.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                 {currentPage === "contact" && contactEmail && <a className="offday-button offday-button-dark" href={`mailto:${contactEmail}`}>Email OFFDAY</a>}
-                {currentPage === "contact" && whatsappNumber && <a className="offday-button offday-button-dark" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer">Message OFFDAY</a>}
+                {currentPage === "contact" && whatsappNumber && <a className="offday-button offday-button-dark" href={`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`} target="_blank" rel="noreferrer">Message OFFDAY on WhatsApp</a>}
                 {content.questions && <div className="offday-faq-list">{content.questions.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>}
                 {currentPage === "contact" && <Link className="offday-text-link" to="/shop">Browse collections <span aria-hidden="true"><FiArrowUpRight /></span></Link>}
             </section>
