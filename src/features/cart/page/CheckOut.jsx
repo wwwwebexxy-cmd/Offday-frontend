@@ -18,10 +18,23 @@ const Checkout = () => {
 
     const navigate = useNavigate();
     const ORDER_REQUEST_TIMEOUT = 35000;
+    const emptyAddress = {
+        full_name: "",
+        phone: "",
+        address_line: "",
+        city: "",
+        postal_code: "",
+        country: "United Arab Emirates",
+        emirate: "",
+        is_default: false,
+    };
 
     const [addresses, setAddresses] = useState([]);
     const [cartItems, setCartItems] = useState([]);
     const [selectedAddress, setSelectedAddress] = useState(null);
+    const [showAddressForm, setShowAddressForm] = useState(false);
+    const [addressDraft, setAddressDraft] = useState(emptyAddress);
+    const [savingAddress, setSavingAddress] = useState(false);
 
     const [cartSummary, setCartSummary] = useState({
         subtotal: 0,
@@ -44,13 +57,10 @@ const Checkout = () => {
 
             const response = await client.get("addresses/");
 
-            setAddresses(response.data);
-
-            if (response.data.length > 0) {
-
-                setSelectedAddress(response.data[0].id);
-
-            }
+            const nextAddresses = Array.isArray(response.data) ? response.data : [];
+            setAddresses(nextAddresses);
+            setSelectedAddress(nextAddresses[0]?.id ?? null);
+            setShowAddressForm(nextAddresses.length === 0);
 
         } catch (error) {
 
@@ -59,6 +69,42 @@ const Checkout = () => {
         }
 
     }, []);
+
+    const handleAddressDraftChange = (event) => {
+        const { name, value } = event.target;
+        setAddressDraft((current) => ({ ...current, [name]: value }));
+    };
+
+    const saveAddress = async (event) => {
+        event.preventDefault();
+        if (savingAddress || processing) return;
+
+        setSavingAddress(true);
+        setCheckoutError("");
+        try {
+            const response = await client.post("addresses/", addressDraft);
+            const savedAddress = response.data;
+            setAddresses((current) => [
+                savedAddress,
+                ...current.filter((address) => address.id !== savedAddress.id),
+            ]);
+            setSelectedAddress(savedAddress.id);
+            setAddressDraft(emptyAddress);
+            setShowAddressForm(false);
+            showToast.success("Delivery address saved");
+        } catch (error) {
+            const responseData = error.response?.data || {};
+            const validationMessage = Object.values(responseData)
+                .flat()
+                .filter((value) => typeof value === "string")
+                .join(" ");
+            const message = responseData.message || validationMessage || "Could not save this delivery address. Please try again.";
+            setCheckoutError(message);
+            showToast.error(message);
+        } finally {
+            setSavingAddress(false);
+        }
+    };
 
     const fetchCart = useCallback(async () => {
 
@@ -130,9 +176,7 @@ const Checkout = () => {
         if (processing || comboUpdatePending.current) return;
 
         if (!selectedAddress) {
-
-            alert("Please select delivery address");
-
+            setCheckoutError("Add or select a delivery address before placing your order.");
             return;
 
         }
@@ -236,11 +280,16 @@ const Checkout = () => {
                             </h2>
 
                             <button
+                                type="button"
                                 className="offday-add-address-btn"
-                                onClick={() => navigate("/profile")}
+                                aria-expanded={showAddressForm}
+                                onClick={() => {
+                                    setShowAddressForm((visible) => !visible);
+                                    setCheckoutError("");
+                                }}
                             >
 
-                                + Add Address
+                                {showAddressForm ? "Cancel" : "+ Add Address"}
 
                             </button>
 
@@ -326,6 +375,45 @@ const Checkout = () => {
                                 ))
 
                         }
+
+                        {showAddressForm && (
+                            <form className="offday-address-form" onSubmit={saveAddress}>
+                                <h3>Add a delivery address</h3>
+                                <div className="offday-address-form-grid">
+                                    <label>
+                                        Full name
+                                        <input name="full_name" value={addressDraft.full_name} onChange={handleAddressDraftChange} autoComplete="name" required />
+                                    </label>
+                                    <label>
+                                        Phone number
+                                        <input name="phone" type="tel" value={addressDraft.phone} onChange={handleAddressDraftChange} autoComplete="tel" required />
+                                    </label>
+                                    <label>
+                                        City
+                                        <input name="city" value={addressDraft.city} onChange={handleAddressDraftChange} autoComplete="address-level2" required />
+                                    </label>
+                                    <label>
+                                        Emirate
+                                        <input name="emirate" value={addressDraft.emirate} onChange={handleAddressDraftChange} autoComplete="address-level1" />
+                                    </label>
+                                    <label>
+                                        Postal code
+                                        <input name="postal_code" value={addressDraft.postal_code} onChange={handleAddressDraftChange} autoComplete="postal-code" required />
+                                    </label>
+                                    <label>
+                                        Country
+                                        <input name="country" value={addressDraft.country} onChange={handleAddressDraftChange} autoComplete="country-name" required />
+                                    </label>
+                                    <label className="offday-address-form-wide">
+                                        Street address
+                                        <textarea name="address_line" value={addressDraft.address_line} onChange={handleAddressDraftChange} autoComplete="street-address" required />
+                                    </label>
+                                </div>
+                                <button className="offday-save-address-btn" type="submit" disabled={savingAddress}>
+                                    {savingAddress ? "Saving address..." : "Save address"}
+                                </button>
+                            </form>
+                        )}
 
                     </div>
 
@@ -542,7 +630,7 @@ const Checkout = () => {
                         <button
                             className="offday-checkout-btn"
                             onClick={placeOrder}
-                            disabled={processing || Boolean(updatingComboId) || cartItems.length === 0}
+                            disabled={processing || savingAddress || Boolean(updatingComboId) || cartItems.length === 0 || !selectedAddress}
                         >
 
                             {

@@ -89,6 +89,22 @@
     gap:22px;
 }
 
+.order-placed-message{
+    display:grid;
+    gap:4px;
+    margin:0 0 22px;
+    padding:15px 18px;
+    border:1px solid #cbdcc4;
+    border-radius:10px;
+    background:#f0f7e9;
+    color:#354a2d;
+    font-size:13px;
+}
+
+.order-placed-message strong{
+    font-size:14px;
+}
+
 
 /* =========================================
    ORDER CARD
@@ -204,6 +220,18 @@
 .order-status.default{
     color:#4B636D;
     background:#f0f0f0;
+}
+
+.order-cod-badge{
+    display:inline-flex;
+    align-items:center;
+    min-height:28px;
+    padding:6px 10px;
+    border-radius:999px;
+    background:#edf4dc;
+    color:#3d5227;
+    font-size:10px;
+    font-weight:600;
 }
 /* =========================================
    PRODUCTS

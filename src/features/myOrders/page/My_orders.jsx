@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import client from "../../../lib/ApiClient";
 import "../styles/Myorders.css";
 import { getImageUrl } from "../../../utils/imageUrl";
@@ -14,6 +14,8 @@ const isPaidOrder = (order) => String(order?.payment_status || "").toLowerCase()
 
 const MyOrders = () => {
 
+    const location = useLocation();
+    const placedOrderId = location.state?.placedOrderId;
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -30,9 +32,7 @@ const MyOrders = () => {
                 "/my-orders/"
             );
 
-            setOrders(
-                response.data
-            );
+            setOrders(Array.isArray(response.data) ? response.data : []);
 
         } catch (error) {
 
@@ -276,6 +276,13 @@ const MyOrders = () => {
 
                 </header>
 
+                {placedOrderId && (
+                    <div className="order-placed-message" role="status">
+                        <strong>Order placed successfully.</strong>
+                        <span>Cash on Delivery order {formatOrderNumber(placedOrderId)} is listed below.</span>
+                    </div>
+                )}
+
 
                 <div className="orders-list">
 
@@ -310,6 +317,10 @@ const MyOrders = () => {
                                 >
                                     {order.status}
                                 </span>
+
+                                {order.payment_method === "COD" && (
+                                    <span className="order-cod-badge">Cash on Delivery</span>
+                                )}
 
                             </div>
 
